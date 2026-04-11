@@ -3,7 +3,7 @@ import logging
 from src.validation.security import check_security
 from src.validation.syntax import check_syntax
 from src.validation.sandbox import execute_in_sandbox, SandboxResult
-from src.config import settings
+from src.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +45,7 @@ def review_code(
     syntax_ok, syntax_errors = check_syntax(code)
     if not syntax_ok:
         error = "Syntax: " + "; ".join(syntax_errors)
-        logger.warning("[Reviewer] iter=%d SYNTAX FAIL: %s", iteration, error)
+        logger.warning("[Reviewer] iter=%d SYNTAX FAIL.\nCode was:\n%s\nError: %s", iteration, code, error)
         if iteration >= settings.max_retries - 1:
             return BEST_EFFORT, error, None
         return RETRY, error, None
