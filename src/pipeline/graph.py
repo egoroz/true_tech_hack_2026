@@ -11,7 +11,7 @@ from src.agents.qa_planner import run_qa_planner
 from src.agents.reviewer import review_code, wrap_best_effort, SUCCESS, RETRY
 from src.rag.retriever import RAGRetriever
 from src.cache.semantic_cache import SemanticCache
-from src.config import settings
+from src.core.config import settings
 
 logger = logging.getLogger(__name__)
 
