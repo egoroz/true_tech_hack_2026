@@ -146,18 +146,6 @@ def execute_in_sandbox(
     expected_output: Any = None,
     timeout_sec: int | None = None,
 ) -> SandboxResult:
-    """
-    Execute Lua code in an isolated lupa sandbox.
-
-    Args:
-        lua_code: Lua source code to execute
-        mock_vars: Mock data for wf.vars / wf.initVariables
-        expected_output: Expected return value (for comparison)
-        timeout_sec: Max execution time in seconds
-
-    Returns:
-        SandboxResult with success status, result, and error info
-    """
     if timeout_sec is None:
         timeout_sec = settings.sandbox_timeout_sec
 
@@ -167,17 +155,17 @@ def execute_in_sandbox(
         return attr_name
 
     lua = LuaRuntime(unpack_returned_tuples=True, attribute_filter=_attr_filter)
+    old_handler = None
 
     try:
-        # Set timeout (Unix only, graceful on Mac)
-        old_handler = None
+        # Устанавливаем таймаут
         try:
             old_handler = signal.signal(signal.SIGALRM, _timeout_handler)
             signal.alarm(timeout_sec)
         except (ValueError, AttributeError):
-            pass  # Windows or non-main thread
+            pass  # Windows или не главный поток
 
-        # Instruction count limit BEFORE lockdown (needs debug.sethook)
+        # Лимит инструкций (защита от бесконечных циклов)
         lua.execute(f"""
             local _count = 0
             debug.sethook(function()
@@ -188,10 +176,10 @@ def execute_in_sandbox(
             end, "", 1000)
         """)
 
-        # Lockdown: remove dangerous globals before any user code runs
+        # Блокировка опасных модулей
         lua.execute(_SANDBOX_LOCKDOWN)
 
-        # Initialize environment
+        # Инициализация переменных
         if mock_vars:
             init_script = _build_init_script(mock_vars)
             lua.execute(init_script)
@@ -199,21 +187,11 @@ def execute_in_sandbox(
             lua.execute("wf = {vars = {}, initVariables = {}}")
             lua.execute(_UTILS_STUB)
 
-        # Execute user code
+        # Выполнение кода
         result = lua.execute(lua_code)
-
-        # Cancel timeout
-        try:
-            signal.alarm(0)
-            if old_handler is not None:
-                signal.signal(signal.SIGALRM, old_handler)
-        except (ValueError, AttributeError):
-            pass
-
-        # Convert Lua tables to Python
         py_result = _lua_table_to_python(result)
 
-        # Compare with expected output
+        # Проверка результата
         output_matches = None
         if expected_output is not None:
             try:
@@ -224,18 +202,10 @@ def execute_in_sandbox(
                 output_matches = str(py_result) == str(expected_output)
 
             if not output_matches:
-                logger.warning(
-                    "Sandbox: output mismatch. Expected=%s, Got=%s",
-                    expected_output,
-                    py_result,
-                )
+                logger.warning("Sandbox: output mismatch. Expected=%s, Got=%s", expected_output, py_result)
 
-        logger.info("Sandbox: execution SUCCESS, result=%s", str(py_result)[:200])
-        return SandboxResult(
-            success=True,
-            result=py_result,
-            output_matches=output_matches,
-        )
+        logger.info("Sandbox: execution SUCCESS")
+        return SandboxResult(success=True, result=py_result, output_matches=output_matches)
 
     except SandboxTimeout:
         logger.error("Sandbox: TIMEOUT after %ds", timeout_sec)
@@ -245,3 +215,12 @@ def execute_in_sandbox(
         error_msg = str(e)
         logger.error("Sandbox: RUNTIME ERROR: %s", error_msg)
         return SandboxResult(success=False, error=f"Runtime error: {error_msg}")
+
+    finally:
+        # ГАРАНТИРОВАННАЯ ОТМЕНА ТАЙМЕРА (Даже если была ошибка)
+        try:
+            signal.alarm(0)
+            if old_handler is not None:
+                signal.signal(signal.SIGALRM, old_handler)
+        except (ValueError, AttributeError):
+            pass

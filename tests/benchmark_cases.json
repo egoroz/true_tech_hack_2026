@@ -1,0 +1,56 @@
+[
+  {
+    "name": "Agentic #1: Task Clarification",
+    "prompt": "Отфильтруй массив пользователей",
+    "expect_clarification": true,
+    "mock_vars": {},
+    "expected_output": null
+  },
+  {
+    "name": "Public #1: Array Last Element",
+    "prompt": "Из полученного списка email получи последний",
+    "expect_clarification": false,
+    "mock_vars": {
+      "wf": {
+        "vars": {
+          "emails": ["first@mts.ru", "second@mts.ru", "target@mts.ru"]
+        }
+      }
+    },
+    "expected_output": "target@mts.ru"
+  },
+  {
+    "name": "Public #2: Iteration Counter",
+    "prompt": "Увеличивай значение переменной try_count_n на каждой итерации",
+    "expect_clarification": false,
+    "mock_vars": {
+      "wf": {
+        "vars": {
+          "try_count_n": 3
+        }
+      }
+    },
+    "expected_output": 4
+  },
+  {
+    "name": "Hidden #1: XML to JSON Mapping",
+    "prompt": "Смапь данные из xml_order в json формат. Вытащи ID в поле orderId, а Amount в поле total (как число).",
+    "expect_clarification": false,
+    "mock_vars": {
+      "wf": {
+        "vars": {
+          "xml_order": {
+            "Order": {
+              "ID": "ORD-777",
+              "Amount": "1500.50"
+            }
+          }
+        }
+      }
+    },
+    "expected_output": {
+      "orderId": "ORD-777",
+      "total": 1500.5
+    }
+  }
+]

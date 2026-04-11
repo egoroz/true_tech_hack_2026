@@ -7,6 +7,6 @@ class Settings(BaseSettings):
     num_predict: int = 256
     temperature: float = 0.1
     max_retries: int = 3
-    sandbox_timeout: int = 5
+    sandbox_timeout_sec: int = 5
 
 settings = Settings()

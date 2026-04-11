@@ -36,7 +36,23 @@ pull: wait
 	@echo "Model $(MODEL_NAME) is ready for inference."
 
 down:
-	docker compose down
+	@docker compose down
 
 logs:
-	docker compose logs -f
+	@docker compose logs -f
+
+
+test-all:
+	@docker exec -it localscript_backend pytest tests/ -v
+
+test-api:
+	@docker exec -it localscript_backend pytest tests/test_api.py -v
+
+test-sandbox:
+	@docker exec -it localscript_backend pytest tests/test_sandbox.py -v
+
+benchmark:
+	@docker exec -it localscript_backend python -m tests.benchmark
+
+smoke:
+	@docker exec -it localscript_backend python tests/run_smoke.py
