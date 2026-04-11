@@ -15,7 +15,7 @@ async def generate(system_prompt: str, user_prompt: str) -> str:
             "num_ctx": settings.num_ctx,
             "num_predict": settings.num_predict,
             "temperature": settings.temperature,
-            "batch": 1
+            # "batch": 1
         },
         "stream": False
     }

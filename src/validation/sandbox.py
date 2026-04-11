@@ -6,7 +6,7 @@ from typing import Any
 
 from lupa import LuaRuntime  # type: ignore[import-untyped]
 
-from src.config import settings
+from src.core.config import settings
 
 logger = logging.getLogger(__name__)
 
