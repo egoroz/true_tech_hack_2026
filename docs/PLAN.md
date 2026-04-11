@@ -14,18 +14,19 @@
 | 1.2 Ядро (API+LLM) | 🔨 в работе (A) | config ✅, llm/client 🔨, main.py 🔨 |
 | 1.3 Coder Agent | ✅ готово (B) | system prompt, постобработка, fix_truncated, OWASP ✅ |
 | 1.4 RAG | ✅ готово (B) | 15 примеров, BM25 retriever, 15/15 точность |
-| 2.1 Валидация | ✅ security + sandbox готовы (B) | 28 regex, hardened lupa, OWASP ✅. syntax.py — следующий |
-| 2.2 Агенты | ⬜ не начато | analyst, qa_planner, reviewer |
-| 2.3 Pipeline | ⬜ не начато | LangGraph граф |
+| 2.1 Валидация | ✅ готово (B) | security (28 regex) + syntax (luacheck) + sandbox (hardened lupa), OWASP ✅ |
+| 2.2 Агенты | ✅ готово (B) | analyst + qa_planner + reviewer, OWASP ✅ |
+| 2.3 Pipeline | ✅ готово (B) | LangGraph граф, E2E тест пройден, error handling |
+| 2.extra | ✅ готово (B) | semantic cache (BM25, LRU eviction), shared JSON parser |
 | 3.x Docker/тесты | ⬜ не начато | — |
 | 4.x Артефакты | ⬜ не начато | README, C4, видео, презентация |
 
 **Следующие задачи (приоритет):**
-1. `validation/syntax.py` — luacheck wrapper (B, 1ч)
-2. `agents/analyst.py` — уточняющие вопросы (B, 2ч)
-3. `agents/reviewer.py` — retry-логика (B, 1ч)
-4. `pipeline/state.py` + `pipeline/graph.py` — LangGraph (A+B, 3ч)
-5. Ждём ядро от A (llm/client + main.py) для интеграции
+1. Дождаться ядро от A (llm/client + main.py)
+2. Интеграция pipeline в main.py (30 мин)
+3. Docker + docker-compose (2ч)
+4. pytest тесты (2ч)
+5. README, C4, видео, презентация
 
 ---
 
@@ -142,13 +143,11 @@
 
   - 28 прекомпилированных regex (включая evasion: _G[], getfenv, loadstring, coroutine, bracket-access)
   - `def check_security(code) -> (bool, list[str])` — ok/blocked + список нарушений
-- [~] **validation/syntax.py** — Luacheck wrapper — B (1 ч)
+- [x] **validation/syntax.py** — Luacheck wrapper — B (1 ч) ✅ OWASP-аудит пройден
 
-  - Сохранение кода во временный файл
-  - `subprocess.run(["luacheck", "temp.lua", "--globals", "wf", "_utils", "--no-color"])`
-  - Парсинг вывода: ошибки, предупреждения
+  - Luacheck с fallback на `luac -p`
+  - Safe temp file handling (no leaks)
   - `def check_syntax(code) -> (bool, list[str])` — ok + список ошибок
-  - Fallback: если luacheck не установлен — `luac -p` (только синтаксис)
 - [x] **validation/sandbox.py** — Lupa sandbox — B (2 ч) ✅ Hardened, OWASP-аудит пройден
 
   - LuaRuntime с attribute_filter + lockdown (nil os/io/debug/load/package/coroutine)
@@ -161,48 +160,33 @@
 
 ### 2.2 Агенты
 
-- [ ] **agents/analyst.py** — Analyst Agent — B (2 ч)
+- [x] **agents/analyst.py** — Analyst Agent — B (2 ч) ✅ OWASP-аудит пройден
 
-  - System prompt: "Ты бизнес-аналитик MWS Octapi. Оцени, достаточно ли данных..."
-  - Вход: user_prompt
-  - Выход: JSON `{clarification_needed, question?, technical_task?}`
-  - Логика уточнений: если `clarification_needed=true` → возврат Lua-комментария
-  - Парсинг JSON из ответа LLM (с обработкой ошибок парсинга)
-- [ ] **agents/qa_planner.py** — QA Planner Agent — B (2 ч)
+  - System prompt + JSON parsing через shared `parse_llm_json()`
+  - Fallback при ошибке парсинга → clarification_needed=true (не raw text)
+  - `build_clarification_code()` для Lua-комментариев
+- [x] **agents/qa_planner.py** — QA Planner Agent — B (2 ч) ✅
 
-  - System prompt: "Ты QA-инженер. По ТЗ сгенерируй тестовые данные..."
-  - Вход: technical_task
-  - Выход: JSON `{input_mock: {...}, expected_output: ...}`
-  - Парсинг JSON из ответа LLM
-  - Fallback: если LLM не выдал валидный JSON → sandbox без expected_output
-- [ ] **agents/reviewer.py** — Reviewer (детерминистический) — A (1 ч)
+  - System prompt + JSON parsing через shared `parse_llm_json(required_key="input_mock")`
+  - Graceful failure: если LLM не выдал JSON → (None, None)
+- [x] **agents/reviewer.py** — Reviewer (детерминистический) — B (1 ч) ✅
 
-  - Без LLM! Чистая логика на Python:
-  - Проверить security → syntax → sandbox
-  - Если ошибка + iterations < MAX_RETRIES → RETRY с описанием ошибки
-  - Если iterations >= MAX_RETRIES → RETURN_BEST (с warning-комментарием)
-  - Если всё ок → RETURN_SUCCESS
+  - security → syntax → sandbox (только если mock_vars is not None)
+  - RETRY / SUCCESS / BEST_EFFORT
+  - `wrap_best_effort()` для warning-комментариев
 
 ### 2.3 LangGraph Pipeline
 
-- [ ] **pipeline/graph.py** — State Machine — A+B (3 ч)
+- [x] **pipeline/graph.py** — State Machine — B (3 ч) ✅ E2E тест пройден
 
-  - Определить граф:
-    ```
-    START → cache_check → analyst → rag_retrieve → qa_plan 
-    → coder → security_check → syntax_check → sandbox_execute 
-    → reviewer → (retry → coder | success → cache_store → END)
-    ```
-  - Условные переходы (conditional edges):
-    - cache_check: hit → END, miss → analyst
-    - analyst: clarification → END, clear → rag
-    - reviewer: retry → coder, success → END
-  - Подключить все агенты как nodes
-  - Передача state между узлами
-- [ ] **Интеграция в main.py** — B (30 мин)
+  - LangGraph StateGraph: cache → analyst → rag → qa_planner → coder → review → cache_store
+  - Conditional edges: cache hit → END, clarification → END, retry → coder
+  - Error handling во всех node-ах (LLM crash → graceful fallback)
+  - Cache: не кеширует BEST_EFFORT и уточнения
+- [~] **Интеграция в main.py** — ожидаем A
 
-  - Заменить прямой вызов LLM на вызов LangGraph pipeline
-  - `POST /generate` → `graph.invoke({"user_prompt": prompt})`
+  - Заменить прямой вызов LLM на `graph.ainvoke({"user_prompt": prompt})`
+  - Нужен llm/client.py от напарника
 
 ### Итог дня 2
 

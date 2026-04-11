@@ -1,6 +1,7 @@
-import json
 import logging
 from typing import Any, Callable, Awaitable
+
+from src.utils.json_parser import parse_llm_json
 
 logger = logging.getLogger(__name__)
 
@@ -34,41 +35,9 @@ MAX_PROMPT_LENGTH = 4000
 
 def parse_analyst_response(raw: str) -> dict[str, Any]:
     """Parse JSON from LLM response, handling common formatting issues."""
-    text = raw.strip()
-
-    # Try direct parse
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        pass
-
-    # Strip markdown fences
-    if "```" in text:
-        lines = text.split("\n")
-        json_lines = []
-        inside = False
-        for line in lines:
-            if line.strip().startswith("```"):
-                inside = not inside
-                continue
-            if inside:
-                json_lines.append(line)
-        text = "\n".join(json_lines).strip()
-        try:
-            return json.loads(text)
-        except json.JSONDecodeError:
-            pass
-
-    # Try to find JSON object in text
-    start = text.find("{")
-    end = text.rfind("}") + 1
-    if start >= 0 and end > start:
-        try:
-            return json.loads(text[start:end])
-        except json.JSONDecodeError:
-            pass
-
-    logger.warning("Failed to parse analyst response as JSON: %s", text[:200])
+    result = parse_llm_json(raw)
+    if result is not None:
+        return result
     return {"clarification_needed": True, "question": "Could you rephrase your request?"}
 
 
