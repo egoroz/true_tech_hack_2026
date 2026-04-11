@@ -1,11 +1,11 @@
-.PHONY: all run check-gpu up-cpu up-gpu pull wait down
+.PHONY: all run check-gpu up-cpu up-gpu pull wait down logs
 
 MODEL_NAME = qwen2.5-coder:7b-instruct-q4_K_M
 
 all: run
 
 run: check-gpu pull
-	@echo "Deployment complete. API is available at http://localhost:11434"
+	@echo "Deployment complete. API is available at http://localhost:8080/docs"
 
 check-gpu:
 	@if nvidia-smi > /dev/null 2>&1; then \
@@ -17,16 +17,16 @@ check-gpu:
 	fi
 
 up-cpu:
-	docker compose -f docker-compose.yml up -d
+	docker compose -f docker-compose.yml up --build -d
 
 up-gpu:
-	docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+	docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build -d
 
 wait:
 	@echo "Waiting for Ollama API to become responsive..."
-	@until curl -s http://localhost:11434/api/tags > /dev/null; do \
+	@until curl -s http://127.0.0.1:11434/api/tags > /dev/null; do \
 		echo "Polling API..."; \
-		read -t 2 -p "" || true; \
+		sleep 2; \
 	done
 	@echo "Ollama API is reachable."
 
@@ -37,3 +37,6 @@ pull: wait
 
 down:
 	docker compose down
+
+logs:
+	docker compose logs -f
