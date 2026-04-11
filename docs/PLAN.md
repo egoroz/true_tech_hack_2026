@@ -4,6 +4,31 @@
 **Сроки:** 11–14 апреля 2026 (4 дня)
 **Дедлайн:** 14 апреля, конец дня
 
+---
+
+### Прогресс
+
+| Блок | Статус | Детали |
+|------|--------|--------|
+| 1.1 Инфраструктура | ✅ готово | A: структура, pyproject. B: Ollama + модель |
+| 1.2 Ядро (API+LLM) | 🔨 в работе (A) | config ✅, llm/client 🔨, main.py 🔨 |
+| 1.3 Coder Agent | ✅ готово (B) | system prompt, постобработка, fix_truncated, OWASP ✅ |
+| 1.4 RAG | ✅ готово (B) | 15 примеров, BM25 retriever, 15/15 точность |
+| 2.1 Валидация | ✅ security + sandbox готовы (B) | 28 regex, hardened lupa, OWASP ✅. syntax.py — следующий |
+| 2.2 Агенты | ⬜ не начато | analyst, qa_planner, reviewer |
+| 2.3 Pipeline | ⬜ не начато | LangGraph граф |
+| 3.x Docker/тесты | ⬜ не начато | — |
+| 4.x Артефакты | ⬜ не начато | README, C4, видео, презентация |
+
+**Следующие задачи (приоритет):**
+1. `validation/syntax.py` — luacheck wrapper (B, 1ч)
+2. `agents/analyst.py` — уточняющие вопросы (B, 2ч)
+3. `agents/reviewer.py` — retry-логика (B, 1ч)
+4. `pipeline/state.py` + `pipeline/graph.py` — LangGraph (A+B, 3ч)
+5. Ждём ядро от A (llm/client + main.py) для интеграции
+
+---
+
 Условные обозначения:
 
 - `[ ]` — не начато
@@ -61,32 +86,37 @@
 - [ ] **pipeline/state.py** — AgentState — A (15 мин)
 
   - TypedDict со всеми полями: user_prompt, technical_task, rag_context, generated_code, errors, iterations_count и т.д.
-- [ ] **agents/coder.py** — Coder Agent — A (1.5 ч)
+- [x] **agents/coder.py** — Coder Agent — B (1.5 ч) ✅ OWASP-аудит пройден
 
   - System prompt с правилами Octapi (wf.vars, _utils.array, запрет os/io)
   - Формирование промпта: system + ТЗ + RAG-контекст + ошибки предыдущей итерации
   - Пост-обработка: удаление markdown-обёрток (\`\`\`lua ... \`\`\`), trim
   - `fix_truncated_lua()` — дописать недостающие `end` при обрыве
+  - Input length validation (4000 chars max)
 
 ### 1.4 RAG (база знаний)
 
-- [ ] **rag/examples.json** — примеры для few-shot — B (2 ч)
+- [x] **rag/examples.json** — примеры для few-shot — B (2 ч) ✅ 15 примеров
 
   - 8 примеров из публичной выборки (PDF):
-    - [ ] #1: Последний элемент массива
-    - [ ] #2: Счётчик попыток
-    - [ ] #3: Очистка полей в объектах
-    - [ ] #4: Конвертация YYYYMMDD+HHMMSS → ISO 8601
-    - [ ] #5: Приведение items к массиву (ensureArray)
-    - [ ] #6: Фильтрация по Discount/Markdown
-    - [ ] #7: Дополнение кода (квадрат числа)
-    - [ ] #8: Конвертация ISO 8601 → Unix timestamp
-  - 3+ синтетических примера (по словам жюри):
-    - [ ] #9: Маппинг XML-полей в JSON-структуру
-    - [ ] #10: Валидация обязательных полей
-    - [ ] #11: Регулярное выражение (email/телефон)
+    - [x] #1: Последний элемент массива
+    - [x] #2: Счётчик попыток
+    - [x] #3: Очистка полей в объектах
+    - [x] #4: Конвертация YYYYMMDD+HHMMSS → ISO 8601
+    - [x] #5: Приведение items к массиву (ensureArray)
+    - [x] #6: Фильтрация по Discount/Markdown
+    - [x] #7: Дополнение кода (квадрат числа)
+    - [x] #8: Конвертация ISO 8601 → Unix timestamp
+  - 7 синтетических примеров (по словам жюри + дополнительные):
+    - [x] #9: Маппинг XML-полей в JSON-структуру
+    - [x] #10: Валидация обязательных полей
+    - [x] #11: Регулярное выражение (email)
+    - [x] #12: Сумма значений в массиве
+    - [x] #13: Валидация телефона (+7)
+    - [x] #14: Массив → словарь по ключу
+    - [x] #15: Объединение двух массивов
   - Формат: `{id, description, context_json, expected_code, tags}`
-- [ ] **rag/retriever.py** — BM25 поиск — B (1 ч)
+- [x] **rag/retriever.py** — BM25 поиск — B (1 ч) ✅ 15/15 точность
 
   - Загрузка examples.json при старте
   - Индексация описаний через `rank_bm25`
@@ -108,26 +138,26 @@
 
 ### 2.1 Валидация (три уровня)
 
-- [ ] **validation/security.py** — Security Linter — A (30 мин)
+- [x] **validation/security.py** — Security Linter — B (30 мин) ✅ 28 паттернов, OWASP-аудит пройден
 
-  - Regex-проверка на запрещённые паттерны: `os\.`, `io\.`, `require(`, `dofile(`, `loadfile(`, `load(`, `package\.`
-  - `def check_security(code) -> (bool, str)` — ok/blocked + причина
-- [ ] **validation/syntax.py** — Luacheck wrapper — A (1 ч)
+  - 28 прекомпилированных regex (включая evasion: _G[], getfenv, loadstring, coroutine, bracket-access)
+  - `def check_security(code) -> (bool, list[str])` — ok/blocked + список нарушений
+- [~] **validation/syntax.py** — Luacheck wrapper — B (1 ч)
 
   - Сохранение кода во временный файл
   - `subprocess.run(["luacheck", "temp.lua", "--globals", "wf", "_utils", "--no-color"])`
   - Парсинг вывода: ошибки, предупреждения
   - `def check_syntax(code) -> (bool, list[str])` — ok + список ошибок
   - Fallback: если luacheck не установлен — `luac -p` (только синтаксис)
-- [ ] **validation/sandbox.py** — Lupa sandbox — A (2 ч)
+- [x] **validation/sandbox.py** — Lupa sandbox — B (2 ч) ✅ Hardened, OWASP-аудит пройден
 
-  - Установка: `pip install lupa`
-  - Создание LuaRuntime с ограничениями
+  - LuaRuntime с attribute_filter + lockdown (nil os/io/debug/load/package/coroutine)
+  - Instruction limit (500K) через debug.sethook
   - Инициализация mock-среды: `wf = {vars = {...}, initVariables = {...}}`
   - Стаб `_utils.array.new()` и `_utils.array.markAsArray()`
-  - `def execute(code, mock_vars, expected_output=None) -> (bool, any, str)`
-  - Таймаут 5 секунд
-  - Сравнение результата с expected_output (если передан)
+  - Безопасное экранирование dict keys (защита от Lua injection)
+  - `def execute_in_sandbox(code, mock_vars, expected_output) -> SandboxResult`
+  - Таймаут через SIGALRM + сравнение с expected_output
 
 ### 2.2 Агенты
 
