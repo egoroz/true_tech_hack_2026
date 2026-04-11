@@ -1,0 +1,11 @@
+services:
+  ollama:
+    image: ollama/ollama:0.20.5
+    container_name: localscript_ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_storage:/root/.ollama
+
+volumes:
+  ollama_storage:
