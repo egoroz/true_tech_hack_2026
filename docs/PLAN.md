@@ -17,13 +17,13 @@
 
 ### 1.1 Инфраструктура и настройка
 
-- [ ] **Инициализация проекта** — A (30 мин)
+- [X] **Инициализация проекта** — A (30 мин)
 
   - Создать структуру директорий (`src/`, `tests/`, `docs/`)
   - `pyproject.toml` / `requirements.txt` (fastapi, uvicorn, httpx, lupa, rank-bm25, langgraph)
   - `.gitignore`
   - Первый коммит в GitLab
-- [ ] **Настройка Ollama локально** — B (30 мин)
+- [X] **Настройка Ollama локально** — B (30 мин)
 
   - Установить Ollama (если не стоит)
   - `ollama pull qwen2.5-coder:7b-instruct`
@@ -32,25 +32,25 @@
 
 ### 1.2 Ядро системы
 
-- [ ] **config.py** — A (15 мин)
+- [X] **config.py** — A (15 мин)
 
   - OLLAMA_URL, MODEL_NAME, NUM_CTX, NUM_PREDICT, TEMPERATURE
   - MAX_RETRIES=3, SANDBOX_TIMEOUT=5s
-- [ ] **llm/client.py** — Ollama HTTP клиент — A (1 ч)
+- [~] **llm/client.py** — Ollama HTTP клиент — A (1 ч)
 
   - `async def generate(system_prompt, user_prompt) -> str`
   - POST к `{OLLAMA_URL}/api/chat`
   - Параметры: `num_ctx=4096, num_predict=256, batch=1, temperature=0.1`
   - Обработка таймаутов, ретраи
   - Парсинг ответа: извлечение чистого текста
-- [ ] **main.py** — FastAPI приложение — B (1 ч)
+- [~] **main.py** — FastAPI приложение — B (1 ч)
 
   - `POST /generate` — принимает `{"prompt": str}`, возвращает `{"code": str}`
   - `GET /health` — статус системы
   - `GET /docs` — Swagger UI (автоматически)
   - Pydantic-модели `GenerateRequest`, `GenerateResponse`
   - CORS middleware (на всякий случай)
-- [ ] **Первая интеграция** — A+B (30 мин)
+- [~] **Первая интеграция** — A+B (30 мин)
 
   - main.py вызывает llm/client.py с простым system prompt
   - Проверить через Swagger: prompt → Lua-код
