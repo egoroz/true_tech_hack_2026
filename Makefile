@@ -1,0 +1,39 @@
+.PHONY: all run check-gpu up-cpu up-gpu pull wait down
+
+MODEL_NAME = qwen2.5-coder:7b-instruct-q4_K_M
+
+all: run
+
+run: check-gpu pull
+	@echo "Deployment complete. API is available at http://localhost:11434"
+
+check-gpu:
+	@if nvidia-smi > /dev/null 2>&1; then \
+		echo "NVIDIA GPU and drivers detected. Starting in GPU mode..."; \
+		$(MAKE) up-gpu; \
+	else \
+		echo "No working NVIDIA GPU detected. Starting in CPU mode..."; \
+		$(MAKE) up-cpu; \
+	fi
+
+up-cpu:
+	docker compose -f docker-compose.yml up -d
+
+up-gpu:
+	docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+
+wait:
+	@echo "Waiting for Ollama API to become responsive..."
+	@until curl -s http://localhost:11434/api/tags > /dev/null; do \
+		echo "Polling API..."; \
+		read -t 2 -p "" || true; \
+	done
+	@echo "Ollama API is reachable."
+
+pull: wait
+	@echo "Pulling the model $(MODEL_NAME)..."
+	docker exec -i localscript_ollama ollama pull $(MODEL_NAME)
+	@echo "Model $(MODEL_NAME) is ready for inference."
+
+down:
+	docker compose down
