@@ -5,7 +5,7 @@ from src.pipeline.graph import build_pipeline
 @pytest.mark.asyncio
 async def test_pipeline_clarification_flow(mock_llm_factory):
     responses = {
-        "Business Analyst": '{"clarification_needed": true, "question": "What field?"}'
+        "Senior Business Analyst": '{"clarification_needed": true, "question": "What field?"}'
     }
     mock_llm = mock_llm_factory(responses)
     pipeline = build_pipeline(mock_llm)
@@ -36,7 +36,7 @@ async def test_pipeline_retry_flow(mock_llm_factory, base_mock_responses):
     
     async def dynamic_mock_llm(system_prompt: str, user_prompt: str) -> str:
         nonlocal call_count
-        if "expert Lua 5.5 developer" in system_prompt:
+        if "Senior Lua 5.5 Developer" in system_prompt:
             call_count += 1
             if call_count == 1:
                 return "os.execute('rm -rf /')"

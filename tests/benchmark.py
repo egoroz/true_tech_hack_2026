@@ -15,6 +15,7 @@ CASES_FILE_PATH = Path(__file__).parent / "benchmark_cases.json"
 class TestCase:
     name: str
     prompt: str
+    context_data: Dict[str, Any]
     expect_clarification: bool
     mock_vars: Dict[str, Any]
     expected_output: Any
@@ -24,6 +25,7 @@ class TestCase:
         return cls(
             name=data["name"],
             prompt=data["prompt"],
+            context_data=data.get("context_data", {}),
             expect_clarification=data["expect_clarification"],
             mock_vars=data["mock_vars"],
             expected_output=data["expected_output"]
@@ -38,16 +40,13 @@ class BenchmarkRunner:
 
     def load_test_cases(self) -> None:
         if not CASES_FILE_PATH.exists():
-            print(f"[ERROR] Test cases file not found: {CASES_FILE_PATH}")
             sys.exit(1)
             
         try:
             with open(CASES_FILE_PATH, "r", encoding="utf-8") as f:
                 raw_data = json.load(f)
                 self.test_cases = [TestCase.from_dict(item) for item in raw_data]
-            print(f"[INFO] Successfully loaded {len(self.test_cases)} test cases from JSON.")
-        except Exception as e:
-            print(f"[ERROR] Failed to parse JSON test cases: {repr(e)}")
+        except Exception:
             sys.exit(1)
 
     async def run(self) -> None:
@@ -65,16 +64,20 @@ class BenchmarkRunner:
 
     async def _run_test_case(self, client: httpx.AsyncClient, idx: int, tc: TestCase) -> None:
         print(f"\n[TEST {idx}/{len(self.test_cases)}] {tc.name}")
-        print(f"Prompt: {tc.prompt}")
+        
+        payload = {
+            "prompt": tc.prompt,
+            "context_data": tc.context_data
+        }
 
         start_time = time.time()
         try:
-            response = await client.post(self.api_url, json={"prompt": tc.prompt})
+            response = await client.post(self.api_url, json=payload)
             elapsed = time.time() - start_time
             self.total_time += elapsed
 
             if response.status_code != 200:
-                print(f"[FAIL] API Error (HTTP {response.status_code}): {response.text}")
+                print(f"[FAIL] API Error: {response.status_code}")
                 return
 
             code = response.json().get("code", "")
@@ -82,16 +85,14 @@ class BenchmarkRunner:
 
             if tc.expect_clarification:
                 if is_clarification:
-                    print(f"[PASS] System correctly requested clarification. ({elapsed:.2f}s)")
+                    print(f"[PASS] Clarification requested correctly. ({elapsed:.2f}s)")
                     self.passed += 1
                 else:
-                    print("[FAIL] Expected clarification, but received code.")
-                    print(f"Generated Code:\n{code}")
+                    print("[FAIL] Expected clarification, got code.")
                 return
 
             if is_clarification:
-                print("[FAIL] System requested clarification, but code generation was expected.")
-                print(f"Response:\n{code}")
+                print("[FAIL] Unexpected clarification requested.")
                 return
 
             sandbox_result = execute_in_sandbox(
@@ -101,20 +102,15 @@ class BenchmarkRunner:
             )
 
             if not sandbox_result.success:
-                print("[FAIL] Sandbox Runtime Error")
-                print(f"Error Details: {sandbox_result.error}")
-                print(f"Generated Code:\n{code}")
+                print(f"[FAIL] Sandbox Error: {sandbox_result.error}")
             elif not sandbox_result.output_matches:
-                print("[FAIL] Logic Error (Output Mismatch)")
-                print(f"Expected: {tc.expected_output}")
-                print(f"Actual:   {sandbox_result.result}")
-                print(f"Generated Code:\n{code}")
+                print(f"[FAIL] Logic Error. Expected: {tc.expected_output}, Got: {sandbox_result.result}")
             else:
-                print(f"[PASS] Execution successful. Output matched expected. ({elapsed:.2f}s)")
+                print(f"[PASS] Execution successful. ({elapsed:.2f}s)")
                 self.passed += 1
 
         except Exception as e:
-            print(f"[ERROR] Unhandled exception during test execution: {repr(e)}")
+            print(f"[ERROR] Exception: {repr(e)}")
 
     def _print_summary(self) -> None:
         print("\n" + "=" * 80)
