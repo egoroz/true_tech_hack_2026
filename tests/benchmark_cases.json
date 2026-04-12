@@ -34,7 +34,7 @@
   },
   {
     "name": "Hidden #1: XML to JSON Mapping",
-    "prompt": "Смапь данные из xml_order в json формат. Вытащи ID в поле orderId, а Amount в поле total (как число).",
+    "prompt": "Смапь данные из json переменной xml_order в json. Вытащи ID в поле orderId, а Amount в поле total (как число).",
     "expect_clarification": false,
     "mock_vars": {
       "wf": {

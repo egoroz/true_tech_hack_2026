@@ -17,6 +17,7 @@ services:
     environment:
       - OLLAMA_URL=http://ollama:11434
       - MODEL_NAME=qwen2.5-coder:7b-instruct-q4_K_M
+      # qwen3.5:9b 
     depends_on:
       - ollama
 

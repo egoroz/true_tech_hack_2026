@@ -4,7 +4,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from lupa import LuaRuntime  # type: ignore[import-untyped]
+from lupa import LuaRuntime
 
 from src.core.config import settings
 
@@ -44,31 +44,25 @@ coroutine = nil
 
 _MAX_INSTRUCTIONS = 500_000
 
-
 class SandboxTimeout(Exception):
     pass
-
 
 @dataclass
 class SandboxResult:
     success: bool
     result: Any = None
     error: str = ""
-    output_matches: bool | None = None  # None if no expected_output provided
-
+    output_matches: bool | None = None
 
 def _timeout_handler(signum: int, frame: Any) -> None:
     raise SandboxTimeout("Lua script exceeded timeout")
 
-
 def _lua_table_to_python(obj: Any) -> Any:
-    """Convert lupa Lua table to Python dict/list."""
     if obj is None:
         return None
     if isinstance(obj, (bool, int, float, str)):
         return obj
     try:
-        # Check if it looks like an array (consecutive integer keys from 1)
         is_array = True
         max_key = 0
         count = 0
@@ -86,7 +80,6 @@ def _lua_table_to_python(obj: Any) -> Any:
     except (AttributeError, TypeError):
         return obj
 
-
 def _escape_lua_string(val: str) -> str:
     escaped = (
         val.replace("\\", "\\\\")
@@ -97,12 +90,9 @@ def _escape_lua_string(val: str) -> str:
     )
     return f'"{escaped}"'
 
-
 def _build_init_script(mock_vars: dict) -> str:
-    """Build Lua script that initializes wf.vars from Python dict."""
     parts = []
 
-    # Helper to convert Python value to Lua literal
     def to_lua(val: Any) -> str:
         if val is None:
             return "nil"
@@ -123,7 +113,6 @@ def _build_init_script(mock_vars: dict) -> str:
             return "{" + items + "}"
         return _escape_lua_string(str(val))
 
-    # Build wf structure
     wf_data = mock_vars.get("wf", mock_vars)
     vars_data = wf_data.get("vars", {})
     init_vars_data = wf_data.get("initVariables", {})
@@ -138,7 +127,6 @@ def _build_init_script(mock_vars: dict) -> str:
     parts.append(_UTILS_STUB)
 
     return "\n".join(parts)
-
 
 def execute_in_sandbox(
     lua_code: str,
@@ -158,69 +146,63 @@ def execute_in_sandbox(
     old_handler = None
 
     try:
-        # Устанавливаем таймаут
         try:
             old_handler = signal.signal(signal.SIGALRM, _timeout_handler)
             signal.alarm(timeout_sec)
         except (ValueError, AttributeError):
-            pass  # Windows или не главный поток
+            pass
 
-        # Лимит инструкций (защита от бесконечных циклов)
-        lua.execute(f"""
-            local _count = 0
-            debug.sethook(function()
-                _count = _count + 1
-                if _count > {_MAX_INSTRUCTIONS} then
-                    error("Instruction limit exceeded")
-                end
-            end, "", 1000)
-        """)
+        try:
+            lua.execute(f"""
+                local _count = 0
+                debug.sethook(function()
+                    _count = _count + 1
+                    if _count > {_MAX_INSTRUCTIONS} then
+                        error("Instruction limit exceeded")
+                    end
+                end, "", 1000)
+            """)
 
-        # Блокировка опасных модулей
-        lua.execute(_SANDBOX_LOCKDOWN)
+            lua.execute(_SANDBOX_LOCKDOWN)
 
-        # Инициализация переменных
-        if mock_vars:
-            init_script = _build_init_script(mock_vars)
-            lua.execute(init_script)
-        else:
-            lua.execute("wf = {vars = {}, initVariables = {}}")
-            lua.execute(_UTILS_STUB)
+            if mock_vars:
+                init_script = _build_init_script(mock_vars)
+                lua.execute(init_script)
+            else:
+                lua.execute("wf = {vars = {}, initVariables = {}}")
+                lua.execute(_UTILS_STUB)
 
-        # Выполнение кода
-        result = lua.execute(lua_code)
-        py_result = _lua_table_to_python(result)
+            result = lua.execute(lua_code)
+            py_result = _lua_table_to_python(result)
 
-        # Проверка результата
-        output_matches = None
-        if expected_output is not None:
+            output_matches = None
+            if expected_output is not None:
+                try:
+                    output_matches = json.dumps(py_result, sort_keys=True) == json.dumps(
+                        expected_output, sort_keys=True
+                    )
+                except (TypeError, ValueError):
+                    output_matches = str(py_result) == str(expected_output)
+
+                if not output_matches:
+                    logger.warning("Sandbox output mismatch. Expected=%s, Got=%s", expected_output, py_result)
+
+            logger.info("Sandbox execution SUCCESS")
+            return SandboxResult(success=True, result=py_result, output_matches=output_matches)
+
+        finally:
             try:
-                output_matches = json.dumps(py_result, sort_keys=True) == json.dumps(
-                    expected_output, sort_keys=True
-                )
-            except (TypeError, ValueError):
-                output_matches = str(py_result) == str(expected_output)
-
-            if not output_matches:
-                logger.warning("Sandbox: output mismatch. Expected=%s, Got=%s", expected_output, py_result)
-
-        logger.info("Sandbox: execution SUCCESS")
-        return SandboxResult(success=True, result=py_result, output_matches=output_matches)
+                signal.alarm(0)
+                if old_handler is not None:
+                    signal.signal(signal.SIGALRM, old_handler)
+            except (ValueError, AttributeError):
+                pass
 
     except SandboxTimeout:
-        logger.error("Sandbox: TIMEOUT after %ds", timeout_sec)
+        logger.error("Sandbox TIMEOUT after %ds", timeout_sec)
         return SandboxResult(success=False, error=f"Timeout: script exceeded {timeout_sec}s")
 
     except Exception as e:
         error_msg = str(e)
-        logger.error("Sandbox: RUNTIME ERROR: %s", error_msg)
+        logger.error("Sandbox RUNTIME ERROR: %s", error_msg)
         return SandboxResult(success=False, error=f"Runtime error: {error_msg}")
-
-    finally:
-        # ГАРАНТИРОВАННАЯ ОТМЕНА ТАЙМЕРА (Даже если была ошибка)
-        try:
-            signal.alarm(0)
-            if old_handler is not None:
-                signal.signal(signal.SIGALRM, old_handler)
-        except (ValueError, AttributeError):
-            pass
