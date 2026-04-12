@@ -10,15 +10,15 @@
 
 | Блок | Статус | Детали |
 |------|--------|--------|
-| 1.1 Инфраструктура | ✅ готово | A: структура, pyproject. B: Ollama + модель |
-| 1.2 Ядро (API+LLM) | 🔨 в работе (A) | config ✅, llm/client 🔨, main.py 🔨 |
+| 1.1 Инфраструктура | ✅ готово (A)  | A: структура, pyproject. B: Ollama + модель |
+| 1.2 Ядро (API+LLM) | ✅ готово (A) | config ✅, llm/client 🔨, main.py 🔨 |
 | 1.3 Coder Agent | ✅ готово (B) | system prompt, постобработка, fix_truncated, OWASP ✅ |
 | 1.4 RAG | ✅ готово (B) | 15 примеров, BM25 retriever, 15/15 точность |
 | 2.1 Валидация | ✅ готово (B) | security (28 regex) + syntax (luacheck) + sandbox (hardened lupa), OWASP ✅ |
 | 2.2 Агенты | ✅ готово (B) | analyst + qa_planner + reviewer, OWASP ✅ |
 | 2.3 Pipeline | ✅ готово (B) | LangGraph граф, E2E тест пройден, error handling |
 | 2.extra | ✅ готово (B) | semantic cache (BM25, LRU eviction), shared JSON parser |
-| 3.x Docker/тесты | ⬜ не начато | — |
+| 3.x Docker/тесты | ✅ готово (A) | — |
 | 4.x Артефакты | ⬜ не начато | README, C4, видео, презентация |
 
 **Следующие задачи (приоритет):**
@@ -84,7 +84,7 @@
 
 ### 1.3 Coder Agent (базовый)
 
-- [ ] **pipeline/state.py** — AgentState — A (15 мин)
+- [X] **pipeline/state.py** — AgentState — A (15 мин)
 
   - TypedDict со всеми полями: user_prompt, technical_task, rag_context, generated_code, errors, iterations_count и т.д.
 - [x] **agents/coder.py** — Coder Agent — B (1.5 ч) ✅ OWASP-аудит пройден
@@ -126,7 +126,7 @@
 
 ### Итог дня 1
 
-- [ ] **Smoke test** — A+B (30 мин)
+- [X] **Smoke test** — A+B (30 мин)
   - Через Swagger отправить все 8 примеров из PDF
   - Записать процент "работающих" ответов (baseline)
   - Коммит: "Day 1: MVP — API + Coder + RAG"
@@ -183,14 +183,14 @@
   - Conditional edges: cache hit → END, clarification → END, retry → coder
   - Error handling во всех node-ах (LLM crash → graceful fallback)
   - Cache: не кеширует BEST_EFFORT и уточнения
-- [~] **Интеграция в main.py** — ожидаем A
+- [X] **Интеграция в main.py** 
 
   - Заменить прямой вызов LLM на `graph.ainvoke({"user_prompt": prompt})`
   - Нужен llm/client.py от напарника
 
 ### Итог дня 2
 
-- [ ] **Полный прогон** — A+B (1 ч)
+- [X] **Полный прогон** — A+B (1 ч)
   - Все 8 примеров из PDF через Swagger
   - Проверить что retry-цикл работает (в логах видно)
   - Проверить уточняющий вопрос (отправить неполный промпт)
@@ -205,26 +205,26 @@
 
 ### 3.1 Docker
 
-- [ ] **Dockerfile** — A (1 ч)
+- [X] **Dockerfile** — A (1 ч)
 
   - Base image: `python:3.11-slim`
   - Установка luacheck: `apt-get install lua-check` или `luarocks install luacheck`
   - Копирование src/, requirements.txt
   - `CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8080"]`
-- [ ] **docker-compose.yml** — A (1 ч)
+- [X] **docker-compose.yml** — A (1 ч)
 
   - Сервис `ollama`: image ollama/ollama, GPU passthrough, volume для модели
   - Сервис `api`: наш Dockerfile, порт 8080, зависимость от ollama
   - Сеть `internal: true` (нет доступа в интернет — доказательство для жюри)
   - Healthcheck для обоих сервисов
-- [ ] **run.sh** — A (30 мин)
+- [-] **run.sh** — A (30 мин)
 
   - `docker-compose up -d`
   - Ожидание Ollama (curl retry loop)
   - `docker-compose exec ollama ollama pull qwen2.5-coder:7b-instruct`
   - Вывод: "API ready at localhost:8080/docs"
   - `chmod +x run.sh`
-- [ ] **Тест Docker** — A (1 ч)
+- [X] **Тест Docker** — A (1 ч)
 
   - Полный прогон: `./run.sh` с нуля
   - Проверить Swagger
@@ -233,22 +233,22 @@
 
 ### 3.2 Тесты
 
-- [ ] **tests/test_security.py** — B (30 мин)
+- [X] **tests/test_security.py** — B (30 мин)
 
   - Тест: `os.execute("rm -rf /")` → blocked
   - Тест: `io.open("/etc/passwd")` → blocked
   - Тест: `return wf.vars.x + 1` → ok
-- [ ] **tests/test_sandbox.py** — B (30 мин)
+- [X] **tests/test_sandbox.py** — B (30 мин)
 
   - Тест: валидный код + mock → success
   - Тест: код с runtime error → error + traceback
   - Тест: бесконечный цикл → timeout
-- [ ] **tests/test_rag.py** — B (30 мин)
+- [X] **tests/test_rag.py** — B (30 мин)
 
   - Тест: "получи последний email" → находит пример #1
   - Тест: "фильтрация массива" → находит пример #6
   - Тест: "конвертация времени" → находит пример #4 или #8
-- [ ] **tests/test_examples.py** — B (1 ч)
+- [X] **tests/test_examples.py** — B (1 ч)
 
   - Прогон всех 8 публичных примеров через полный pipeline
   - Проверка: код синтаксически валиден (luacheck)
@@ -263,7 +263,7 @@
   - BM25 similarity check для похожих промптов
   - Порог: score > 0.9 → отдать из кеша
   - Интеграция в pipeline/graph.py
-- [ ] **Логирование** — A (30 мин)
+- [X] **Логирование** — A (30 мин)
 
   - Structured logging (json-формат) для каждого узла pipeline
   - Пример: `[Analyst] Task understood, searching RAG...`
