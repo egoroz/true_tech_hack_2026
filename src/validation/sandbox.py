@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from typing import Any
 
 from lupa import LuaRuntime
-
 from src.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -131,7 +130,7 @@ def _build_init_script(mock_vars: dict) -> str:
 def execute_in_sandbox(
     lua_code: str,
     mock_vars: dict | None = None,
-    expected_output: Any = None,
+    expected_output: Any = Ellipsis,
     timeout_sec: int | None = None,
 ) -> SandboxResult:
     if timeout_sec is None:
@@ -176,11 +175,9 @@ def execute_in_sandbox(
             py_result = _lua_table_to_python(result)
 
             output_matches = None
-            if expected_output is not None:
+            if expected_output is not Ellipsis:
                 try:
-                    output_matches = json.dumps(py_result, sort_keys=True) == json.dumps(
-                        expected_output, sort_keys=True
-                    )
+                    output_matches = json.dumps(py_result, sort_keys=True) == json.dumps(expected_output, sort_keys=True)
                 except (TypeError, ValueError):
                     output_matches = str(py_result) == str(expected_output)
 

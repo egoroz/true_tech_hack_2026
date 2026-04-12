@@ -3,7 +3,6 @@ from src.api.schemas import GenerateRequest, GenerateResponse, HealthResponse
 from src.pipeline.graph import build_pipeline
 from src.llm.client import generate as llm_call
 from src.core.config import settings
-from src.core.logger import logger
 
 router = APIRouter()
 pipeline = build_pipeline(llm_call)
@@ -14,22 +13,25 @@ async def health_check():
 
 @router.post("/generate", response_model=GenerateResponse)
 async def generate_code(request: GenerateRequest):
-    logger.info(f"Pipeline execution started. Prompt: {request.prompt[:50]}...")
-    
     try:
         initial_state = {
             "user_prompt": request.prompt,
+            "context_data": request.context_data,
             "iterations_count": 0,
             "all_errors": []
         }
         
         result = await pipeline.ainvoke(initial_state)
         
+        if result.get("clarification_needed"):
+            question = result.get("clarification_question", "Please provide more details.")
+            formatted_code = f"-- [SYSTEM CLARIFICATION]\n-- {question}\nreturn nil"
+            return GenerateResponse(code=formatted_code)
+            
         if not result.get("final_code"):
-            raise HTTPException(status_code=500, detail="Failed to generate code")
+            return GenerateResponse(code="-- [ERROR] Failed to generate valid code.\nreturn nil")
             
         return GenerateResponse(code=result["final_code"])
         
     except Exception as e:
-        logger.error(f"Pipeline error: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
