@@ -42,9 +42,6 @@ logs:
 	@docker compose logs -f
 
 
-test-all:
-	@docker exec -it localscript_backend pytest tests/ -v
-
 test-api:
 	@docker exec -it localscript_backend pytest tests/test_api.py -v
 
@@ -56,3 +53,12 @@ benchmark:
 
 smoke:
 	@docker exec -it localscript_backend python tests/run_smoke.py
+
+test-fast:
+	@docker exec -it localscript_backend pytest tests/ -m "not slow" -v
+
+test-e2e:
+	@docker exec -it localscript_backend pytest tests/ -m "slow" -v
+
+test-all:
+	@docker exec -it localscript_backend pytest tests/ -v

@@ -17,6 +17,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ /app/src/
 COPY tests/ /app/tests/
+COPY pytest.ini /app/
 
 EXPOSE 8080
 
