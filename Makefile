@@ -1,11 +1,23 @@
-.PHONY: all run check-gpu up-cpu up-gpu pull wait down logs
+.PHONY: all run _run_internal check-gpu up-cpu up-gpu pull wait down logs env test-all test-fast test-e2e
 
-MODEL_NAME = qwen2.5-coder:7b-instruct-q4_K_M
+ifneq (,$(wildcard ./.env))
+    include .env
+    export
+endif
 
 all: run
 
-run: check-gpu pull
-	@echo "Deployment complete. API is available at http://localhost:8080/docs"
+env:
+	@if [ ! -f .env ]; then \
+		cp .env.example .env; \
+		echo "Created .env from .env.example"; \
+	fi
+
+run: env
+	@$(MAKE) _run_internal
+
+_run_internal: check-gpu wait pull
+	@echo "Deployment complete. API is available at http://localhost:$(API_PORT)/docs"
 
 check-gpu:
 	@if nvidia-smi > /dev/null 2>&1; then \
@@ -24,13 +36,13 @@ up-gpu:
 
 wait:
 	@echo "Waiting for Ollama API to become responsive..."
-	@until curl -s http://127.0.0.1:11434/api/tags > /dev/null; do \
+	@until curl -s http://localhost:$(OLLAMA_HOST_PORT)/api/tags > /dev/null; do \
 		echo "Polling API..."; \
 		sleep 2; \
 	done
 	@echo "Ollama API is reachable."
 
-pull: wait
+pull:
 	@echo "Pulling the model $(MODEL_NAME)..."
 	docker exec -i localscript_ollama ollama pull $(MODEL_NAME)
 	@echo "Model $(MODEL_NAME) is ready for inference."
@@ -38,21 +50,14 @@ pull: wait
 down:
 	@docker compose down
 
+ps: 
+	@docker ps -a
+
 logs:
 	@docker compose logs -f
 
-
-test-api:
-	@docker exec -it localscript_backend pytest tests/test_api.py -v
-
-test-sandbox:
-	@docker exec -it localscript_backend pytest tests/test_sandbox.py -v
-
-benchmark:
-	@docker exec -it localscript_backend python -m tests.benchmark
-
-smoke:
-	@docker exec -it localscript_backend python tests/run_smoke.py
+test-all:
+	@docker exec -it localscript_backend pytest tests/ -v
 
 test-fast:
 	@docker exec -it localscript_backend pytest tests/ -m "not slow" -v
@@ -60,5 +65,8 @@ test-fast:
 test-e2e:
 	@docker exec -it localscript_backend pytest tests/ -m "slow" -v
 
-test-all:
-	@docker exec -it localscript_backend pytest tests/ -v
+benchmark:
+	@docker exec -it localscript_backend python -m tests.benchmark
+
+smoke:
+	@docker exec -it localscript_backend python tests/run_smoke.py

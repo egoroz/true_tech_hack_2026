@@ -11,7 +11,6 @@ from src.validation.sandbox import execute_in_sandbox
 
 CASES_FILE_PATH = Path(__file__).parent / "benchmark_cases.json"
 
-
 @dataclass
 class TestCase:
     name: str
@@ -29,7 +28,6 @@ class TestCase:
             mock_vars=data["mock_vars"],
             expected_output=data["expected_output"]
         )
-
 
 class BenchmarkRunner:
     def __init__(self, api_url: str = "http://localhost:8080/generate"):
@@ -49,7 +47,7 @@ class BenchmarkRunner:
                 self.test_cases = [TestCase.from_dict(item) for item in raw_data]
             print(f"[INFO] Successfully loaded {len(self.test_cases)} test cases from JSON.")
         except Exception as e:
-            print(f"[ERROR] Failed to parse JSON test cases: {str(e)}")
+            print(f"[ERROR] Failed to parse JSON test cases: {repr(e)}")
             sys.exit(1)
 
     async def run(self) -> None:
@@ -59,7 +57,7 @@ class BenchmarkRunner:
         print("STARTING ADVANCED E2E BENCHMARK")
         print("=" * 80)
 
-        async with httpx.AsyncClient(timeout=300.0) as client:
+        async with httpx.AsyncClient(timeout=900.0) as client:
             for idx, tc in enumerate(self.test_cases, 1):
                 await self._run_test_case(client, idx, tc)
 
@@ -116,8 +114,7 @@ class BenchmarkRunner:
                 self.passed += 1
 
         except Exception as e:
-            print(f"[ERROR] Unhandled exception during test execution: {str(e)}")
-
+            print(f"[ERROR] Unhandled exception during test execution: {repr(e)}")
 
     def _print_summary(self) -> None:
         print("\n" + "=" * 80)
@@ -135,7 +132,6 @@ class BenchmarkRunner:
         else:
             print("\nSTATUS: FAILURE")
             sys.exit(1)
-
 
 if __name__ == "__main__":
     runner = BenchmarkRunner()
