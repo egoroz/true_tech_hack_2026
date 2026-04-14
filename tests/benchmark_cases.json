@@ -1,12 +1,16 @@
 [
   {
-    "name": "Math Operations (No Context)",
-    "prompt": "Write a function to calculate the factorial of 5 and return the result.",
-    "context_data": {},
+    "name": "Math Operations (Factorial)",
+    "prompt": "Calculate the factorial of the number stored in wf.vars.n and return the result.",
+    "context_data": {
+      "n": 5
+    },
     "expect_clarification": false,
     "mock_vars": {
       "wf": {
-        "vars": {}
+        "vars": {
+          "n": 5
+        }
       }
     },
     "expected_output": 120

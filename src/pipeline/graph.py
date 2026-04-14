@@ -5,9 +5,13 @@ from langgraph.graph import StateGraph, END
 
 from src.pipeline.state import AgentState
 from src.agents.analyst import run_analyst, build_clarification_code
-from src.agents.coder import CODER_SYSTEM_PROMPT, build_coder_prompt, postprocess_code
+from src.agents.coder import (
+    CODER_SYSTEM_PROMPT, build_coder_prompt, postprocess_code,
+    is_truncated, CONTINUATION_SYSTEM_PROMPT, build_continuation_prompt,
+    strip_markdown_fences,
+)
 from src.agents.qa_planner import run_qa_planner
-from src.agents.reviewer import review_code, wrap_best_effort, SUCCESS, RETRY
+from src.agents.reviewer import review_code, wrap_best_effort, SUCCESS, RETRY, _try_fix_case
 from src.rag.retriever import RAGRetriever
 from src.cache.semantic_cache import SemanticCache
 from src.core.config import settings
@@ -34,7 +38,7 @@ def build_pipeline(llm_call: LLMCall) -> Any:
 
         logger.info("[Analyst] Analyzing: %s", state["user_prompt"][:60])
         try:
-            result = await run_analyst(state["user_prompt"], state.get("context_data", {}), llm_call)
+            result = await run_analyst(state["user_prompt"], state.get("input_context") or {}, llm_call)
         except Exception as e:
             logger.error("[Analyst] Error: %s, falling back to raw prompt", e)
             return {"clarification_needed": False, "technical_task": state["user_prompt"]}
@@ -90,6 +94,8 @@ def build_pipeline(llm_call: LLMCall) -> Any:
         test_data = ""
         if state.get("test_input_mock"):
             test_data = json.dumps(state["test_input_mock"], ensure_ascii=False, indent=2)
+        elif state.get("input_context"):
+            test_data = json.dumps({"wf": {"vars": state["input_context"]}}, ensure_ascii=False, indent=2)
 
         prompt = build_coder_prompt(
             technical_task=task,
@@ -102,6 +108,14 @@ def build_pipeline(llm_call: LLMCall) -> Any:
         try:
             raw = await llm_call(CODER_SYSTEM_PROMPT, prompt)
             code = postprocess_code(raw)
+
+            if is_truncated(code):
+                logger.info("[Coder] Code appears truncated, requesting continuation...")
+                cont_prompt = build_continuation_prompt(code)
+                cont_raw = await llm_call(CONTINUATION_SYSTEM_PROMPT, cont_prompt)
+                cont_code = strip_markdown_fences(cont_raw.strip())
+                code = postprocess_code(code + "\n" + cont_code)
+                logger.info("[Coder] After continuation: %d chars", len(code))
         except Exception as e:
             logger.error("[Coder] Error: %s", e)
             code = f"-- [ERROR] Code generation failed: {e}\nreturn nil"
@@ -123,6 +137,18 @@ def build_pipeline(llm_call: LLMCall) -> Any:
             code, iteration=iteration,
             mock_vars=mock_vars, expected_output=expected,
         )
+
+        # Auto-fix case mismatch (e.g. restbody → RESTbody)
+        if decision != SUCCESS and sandbox_result and not sandbox_result.success:
+            fixed_code = _try_fix_case(code, sandbox_result.error, mock_vars)
+            if fixed_code and fixed_code != code:
+                decision2, error2, sr2 = review_code(
+                    fixed_code, iteration=iteration,
+                    mock_vars=mock_vars, expected_output=expected,
+                )
+                if decision2 == SUCCESS:
+                    code = fixed_code
+                    decision, error, sandbox_result = decision2, error2, sr2
 
         if decision == SUCCESS:
             logger.info("[Reviewer] ✓ ALL CHECKS PASSED")

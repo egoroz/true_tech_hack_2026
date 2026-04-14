@@ -67,7 +67,7 @@ class BenchmarkRunner:
         
         payload = {
             "prompt": tc.prompt,
-            "context_data": tc.context_data
+            "context": tc.context_data
         }
 
         start_time = time.time()

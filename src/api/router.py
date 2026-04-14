@@ -16,7 +16,7 @@ async def generate_code(request: GenerateRequest):
     try:
         initial_state = {
             "user_prompt": request.prompt,
-            "context_data": request.context_data,
+            "input_context": request.context,
             "iterations_count": 0,
             "all_errors": []
         }
