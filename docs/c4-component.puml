@@ -1,0 +1,54 @@
+@startuml C4_Component
+!include <C4/C4_Component>
+
+title LocalScript — Component Diagram (Level 3: Backend API)
+
+Person(user, "User", "")
+
+Container_Ext(ollama, "Ollama LLM", "qwen2.5-coder:7b\nport 11434")
+
+Container_Boundary(api, "Backend API (FastAPI :8080)") {
+
+    Component(router, "API Router", "FastAPI", "POST /generate\nGET /health\nSession management")
+
+    Component(sessions, "Session Store", "In-memory", "Conversation history\n(last 5 turns)")
+
+    Component(cache, "Semantic Cache", "BM25 + LRU", "Cache hit -> instant response\n200 entries max")
+
+    Component(analyst, "Analyst Agent", "LLM call", "Analyze prompt,\nclarify or produce\ntechnical task")
+
+    Component(rag, "RAG Retriever", "BM25Okapi", "102 few-shot examples\nCPU-only, ~10ms")
+
+    Component(qa, "QA Planner Agent", "LLM call", "Generate mock wf.vars\nand expected output")
+
+    Component(coder, "Coder Agent", "LLM call", "Generate Lua 5.5 code\n+ continuation logic\n+ fix_truncated_lua")
+
+    Component(reviewer, "Reviewer", "Deterministic", "Orchestrates 3-level\nvalidation, retry logic,\nauto case-fix")
+
+    Component(security, "Security Linter", "28 regex patterns", "Block os.*, io.*,\nrequire, debug, _G")
+
+    Component(syntax, "Syntax Checker", "luacheck CLI", "Syntax errors,\nundeclared variables")
+
+    Component(sandbox, "Sandbox", "Lupa (LuaJIT)", "Execute Lua with\nmock wf.vars,\n10s timeout")
+}
+
+Rel(user, router, "HTTP request", "JSON")
+Rel(router, sessions, "Get/update\nsession")
+Rel(router, cache, "1. Check cache")
+Rel(cache, analyst, "2. Cache miss")
+Rel(analyst, rag, "3. Task clear")
+Rel(rag, qa, "4. RAG context")
+Rel(qa, coder, "5. Test data")
+Rel(coder, reviewer, "6. Generated code")
+Rel(reviewer, security, "6a. Security check")
+Rel(reviewer, syntax, "6b. Syntax check")
+Rel(reviewer, sandbox, "6c. E2E execution")
+Rel_Back(reviewer, coder, "Retry (max 5x)", "errors")
+Rel(reviewer, cache, "7. Store result")
+
+Rel(analyst, ollama, "LLM call", "HTTP")
+Rel(qa, ollama, "LLM call", "HTTP")
+Rel(coder, ollama, "LLM call", "HTTP")
+
+SHOW_LEGEND()
+@enduml
