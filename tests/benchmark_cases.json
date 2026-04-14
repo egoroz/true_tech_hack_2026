@@ -81,8 +81,8 @@
   },
 
   {
-    "name": "HARD: Bubble Sort Implementation",
-    "prompt": "Write a bubble sort function that sorts the 'numbers' array in ascending order in-place and returns it.",
+    "name": "HARD: Sort Array In-Place",
+    "prompt": "Sort the wf.vars.numbers array in ascending order and return it. Use table.sort.",
     "context_data": {"numbers": [64, 34, 25, 12, 22, 11, 90]},
     "expect_clarification": false,
     "mock_vars": {"wf": {"vars": {"numbers": [64, 34, 25, 12, 22, 11, 90]}}},
@@ -90,7 +90,7 @@
   },
   {
     "name": "HARD: Group By Field",
-    "prompt": "Group the 'items' array by the 'category' field. Return a table where keys are category names and values are arrays of items in that category.",
+    "prompt": "Group the wf.vars.items array by the 'category' field. Return a table where keys are category names and values are arrays of items in that category.",
     "context_data": {"items": [{"name": "A", "category": "fruit"}, {"name": "B", "category": "veg"}, {"name": "C", "category": "fruit"}]},
     "expect_clarification": false,
     "mock_vars": {"wf": {"vars": {"items": [{"name": "A", "category": "fruit"}, {"name": "B", "category": "veg"}, {"name": "C", "category": "fruit"}]}}},
@@ -100,8 +100,8 @@
     }
   },
   {
-    "name": "HARD: Deeply Nested Access + Transform",
-    "prompt": "From json.Response.Body.Orders extract all items where status is 'shipped'. For each, create an object with orderId and customer. Return the resulting array.",
+    "name": "HARD: Deeply Nested Filter + Project",
+    "prompt": "Access wf.vars.json.Response.Body.Orders array. Filter items where status equals 'shipped'. From each, keep only orderId and customer fields. Return the array.",
     "context_data": {"json": {"Response": {"Body": {"Orders": [
       {"orderId": "O1", "customer": "Alice", "status": "shipped"},
       {"orderId": "O2", "customer": "Bob", "status": "pending"},
@@ -119,16 +119,16 @@
     ]
   },
   {
-    "name": "HARD: String Split + Rejoin",
-    "prompt": "Split the 'csv_line' string by commas, reverse the order of parts, then join them back with semicolons. Return the result string.",
+    "name": "HARD: String Split and Reverse Join",
+    "prompt": "Split the wf.vars.csv_line string by commas into parts. Build a new string by iterating parts from last to first, joining with semicolons. Return the result.",
     "context_data": {"csv_line": "alpha,beta,gamma,delta"},
     "expect_clarification": false,
     "mock_vars": {"wf": {"vars": {"csv_line": "alpha,beta,gamma,delta"}}},
     "expected_output": "delta;gamma;beta;alpha"
   },
   {
-    "name": "HARD: Fix Broken Code (Bug Fix Request)",
-    "prompt": "This Lua code has a bug — it should return the sum of even numbers but returns the sum of all numbers. Fix it:\n\nlocal nums = wf.vars.numbers\nlocal sum = 0\nfor _, v in ipairs(nums) do\n  sum = sum + v\nend\nreturn sum",
+    "name": "HARD: Fix Broken Code",
+    "prompt": "This Lua code has a bug — it should return the sum of EVEN numbers only, but it sums ALL numbers. Fix it by adding an if-check for num % 2 == 0:\n\nlocal numbers = wf.vars.numbers\nlocal sum = 0\nfor _, num in ipairs(numbers) do\n  sum = sum + num\nend\nreturn sum",
     "context_data": {"numbers": [1, 2, 3, 4, 5, 6]},
     "expect_clarification": false,
     "mock_vars": {"wf": {"vars": {"numbers": [1, 2, 3, 4, 5, 6]}}},
@@ -136,7 +136,7 @@
   },
   {
     "name": "HARD: Multi-Step Transform Pipeline",
-    "prompt": "Take the 'records' array. 1) Filter only records where active is true. 2) Extract only 'name' and 'score' fields. 3) Sort by score descending. Return the result.",
+    "prompt": "Take the wf.vars.records array. 1) Filter only records where active is true. 2) From each, keep only name and score. 3) Sort by score descending. Return the result.",
     "context_data": {"records": [
       {"name": "Alice", "score": 85, "active": true},
       {"name": "Bob", "score": 92, "active": false},
@@ -157,16 +157,16 @@
     ]
   },
   {
-    "name": "HARD: Flatten + Deduplicate",
-    "prompt": "Flatten the nested 'matrix' array (array of arrays) into a single flat array, then remove all duplicate values. Return the result sorted ascending.",
+    "name": "HARD: Flatten + Deduplicate + Sort",
+    "prompt": "Take wf.vars.matrix (array of arrays). Flatten into one array. Remove duplicates using a seen-table. Sort ascending with table.sort. Return result.",
     "context_data": {"matrix": [[3, 1, 2], [2, 4, 3], [5, 1, 6]]},
     "expect_clarification": false,
     "mock_vars": {"wf": {"vars": {"matrix": [[3, 1, 2], [2, 4, 3], [5, 1, 6]]}}},
     "expected_output": [1, 2, 3, 4, 5, 6]
   },
   {
-    "name": "HARD: Build CSV String From Objects",
-    "prompt": "Convert the 'users' array into a CSV string. First line is the header 'name,age,city'. Each subsequent line is one user. Return the full CSV string.",
+    "name": "HARD: Build CSV String",
+    "prompt": "Convert wf.vars.users array into a CSV string with header 'name,age,city'. For each user, append a line with values in that order separated by commas. Join lines with newline. Return the string.",
     "context_data": {"users": [{"name": "Alice", "age": 30, "city": "Moscow"}, {"name": "Bob", "age": 25, "city": "SPb"}]},
     "expect_clarification": false,
     "mock_vars": {"wf": {"vars": {"users": [{"name": "Alice", "age": 30, "city": "Moscow"}, {"name": "Bob", "age": 25, "city": "SPb"}]}}},
@@ -174,18 +174,18 @@
   },
   {
     "name": "HARD: Recursive Key Collection",
-    "prompt": "Recursively traverse the nested 'tree' object and collect ALL values for the key 'id' at any depth. Return them as a flat sorted array.",
+    "prompt": "Recursively traverse wf.vars.tree object and collect ALL values of the key 'id' at any nesting depth. Return them as a sorted array.",
     "context_data": {"tree": {"id": 1, "children": [{"id": 2, "children": [{"id": 5}]}, {"id": 3}, {"id": 4, "children": [{"id": 6}]}]}},
     "expect_clarification": false,
     "mock_vars": {"wf": {"vars": {"tree": {"id": 1, "children": [{"id": 2, "children": [{"id": 5}]}, {"id": 3}, {"id": 4, "children": [{"id": 6}]}]}}}},
     "expected_output": [1, 2, 3, 4, 5, 6]
   },
   {
-    "name": "HARD: Mask Email Addresses",
-    "prompt": "For each user in the 'users' array, mask their email: keep first 2 chars before @, replace the rest with ***, keep domain. Return the modified array.",
-    "context_data": {"users": [{"name": "Alice", "email": "alice.wonder@example.com"}, {"name": "Bob", "email": "bob@test.org"}]},
+    "name": "HARD: Compute GCD of Two Numbers",
+    "prompt": "Compute the greatest common divisor (GCD) of wf.vars.a and wf.vars.b using Euclid's algorithm (while b ~= 0 do a, b = b, a % b end). Return the result.",
+    "context_data": {"a": 48, "b": 18},
     "expect_clarification": false,
-    "mock_vars": {"wf": {"vars": {"users": [{"name": "Alice", "email": "alice.wonder@example.com"}, {"name": "Bob", "email": "bob@test.org"}]}}},
-    "expected_output": [{"name": "Alice", "email": "al***@example.com"}, {"name": "Bob", "email": "bo***@test.org"}]
+    "mock_vars": {"wf": {"vars": {"a": 48, "b": 18}}},
+    "expected_output": 6
   }
 ]
