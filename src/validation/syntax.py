@@ -8,7 +8,12 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 _LUACHECK_BIN = shutil.which("luacheck")
-_LUAC_BIN = shutil.which("luac")
+# luac may be installed as `luac`, `luac5.5`, or `luac5.4` depending on distro
+_LUAC_BIN = (
+    shutil.which("luac")
+    or shutil.which("luac5.5")
+    or shutil.which("luac5.4")
+)
 
 _LUACHECK_ERROR_RE = re.compile(
     r"^\s*(.+?):(\d+):(\d+):\s*(.+)$", re.MULTILINE

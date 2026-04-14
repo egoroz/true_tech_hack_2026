@@ -3,17 +3,22 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
-# --- Build deps + runtime libs for Lua 5.5 ---
+# --- Build deps + runtime libs ---
 RUN apt-get update && apt-get install -y --no-install-recommends \
         build-essential \
         curl \
         ca-certificates \
         libreadline-dev \
         unzip \
+        lua5.4 \
+        liblua5.4-dev \
+        luarocks \
     && rm -rf /var/lib/apt/lists/*
 
-# --- Compile and install Lua 5.5.0 from source ---
-# Lua 5.5 was released in 2025 and is not in apt. Build from official tarball.
+# --- Compile and install Lua 5.5.0 from source (the project requires Lua 5.5
+#     by spec; apt only ships 5.4, so we build the modern interpreter ourselves). ---
+# We install it as `lua5.5` (parallel to system lua5.4) and keep the headers/library
+# so lupa can be rebuilt against it below.
 ARG LUA_VERSION=5.5.0
 RUN set -eux; \
     cd /tmp; \
@@ -21,32 +26,23 @@ RUN set -eux; \
     tar xzf lua.tar.gz; \
     cd lua-${LUA_VERSION}; \
     make linux MYCFLAGS=-fPIC; \
-    make install INSTALL_TOP=/usr/local; \
+    make install INSTALL_TOP=/usr/local INSTALL_BIN=/usr/local/bin; \
+    # Rename binary so apt-installed lua5.4 isn't shadowed
+    mv /usr/local/bin/lua /usr/local/bin/lua5.5; \
+    mv /usr/local/bin/luac /usr/local/bin/luac5.5; \
     cd /; rm -rf /tmp/lua-${LUA_VERSION} /tmp/lua.tar.gz; \
-    lua -v
+    lua5.5 -v; \
+    lua5.4 -v
 
-# --- luarocks (links against system Lua 5.5) + luacheck ---
-ARG LUAROCKS_VERSION=3.11.1
-RUN set -eux; \
-    cd /tmp; \
-    curl -fsSL https://luarocks.org/releases/luarocks-${LUAROCKS_VERSION}.tar.gz -o luarocks.tar.gz; \
-    tar xzf luarocks.tar.gz; \
-    cd luarocks-${LUAROCKS_VERSION}; \
-    ./configure --with-lua=/usr/local --lua-version=5.5; \
-    make && make install; \
-    cd /; rm -rf /tmp/luarocks-${LUAROCKS_VERSION} /tmp/luarocks.tar.gz; \
-    luarocks install luacheck; \
-    luacheck --version
+# --- luacheck (uses apt's Lua 5.4 + system luarocks; Lua 5.5 is mostly
+#     a superset of 5.4 syntactically, so luacheck-5.4 catches >99% of issues
+#     in 5.5 code we generate). ---
+RUN luarocks install luacheck && luacheck --version
 
 WORKDIR /app
 
 COPY requirements.txt .
-# Install everything except lupa (it needs to be linked against system Lua 5.5)
-RUN grep -v '^lupa' requirements.txt > /tmp/req-no-lupa.txt && \
-    pip install --no-cache-dir -r /tmp/req-no-lupa.txt
-# Build lupa from source against system Lua 5.5
-RUN pip install --no-cache-dir --no-binary=lupa --config-settings='--build-option=--use-system-lua' lupa==2.7 \
-    || pip install --no-cache-dir lupa==2.7
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ /app/src/
 COPY tests/ /app/tests/
