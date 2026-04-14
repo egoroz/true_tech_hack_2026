@@ -3,66 +3,83 @@
 !include <C4/C4_Container>
 !include <C4/C4_Component>
 
+LAYOUT_TOP_DOWN()
 title LocalScript — C4 Architecture (Context + Container + Component)
 
-' ===== LEVEL 1: CONTEXT =====
+' ===================== LEVEL 1: CONTEXT =====================
 
-Person(user, "Integrator / Analyst", "Sends NL prompts\nvia REST / Swagger")
-System_Ext(octapi, "MWS Octapi LowCode", "Target platform:\nexecutes Lua 5.5")
+Person(user, "Integrator / Analyst", "Sends NL prompts\nvia REST / Swagger UI")
+System_Ext(octapi, "MWS Octapi LowCode", "Target platform:\nexecutes Lua 5.5 scripts")
 
-' ===== LEVEL 2: CONTAINERS =====
+' ===================== LEVEL 2: CONTAINERS =====================
 
-System_Boundary(docker, "Docker Compose") {
+System_Boundary(docker, "Docker Compose deployment") {
 
-    ' ===== LEVEL 3: COMPONENTS =====
+    Container(ollama, "Ollama", "ollama/ollama:0.20.5", "Local LLM server.\nModel: qwen2.5-coder:7b\n(Q4_K_M, ~5.9 GB VRAM)")
+    ContainerDb(vol, "Model Storage", "Docker Volume", "Persistent model cache")
 
-    Container_Boundary(api_bound, "Backend API (Python 3.11 / FastAPI :8080)") {
+    ' ===================== LEVEL 3: COMPONENTS (inside Backend API) =====================
+
+    Container_Boundary(api_bound, "Backend API — Python 3.11 / FastAPI :8080") {
 
         Component(router, "API Router", "FastAPI", "POST /generate\nGET /health, /docs")
-        Component(sessions, "Session Store", "FIFO 10", "Last 5 turns/session")
+        Component(sessions, "Session Store", "FIFO queue, max 10", "Last 5 turns per session.\nFresh session after success,\ncontinue if last was clarification")
 
-        Component(analyst, "Analyst Agent", "LLM + 2 retries", "Clarify or build\ntechnical task.\nFallback: pass prompt as-is")
+        Component(analyst, "Analyst Agent", "LLM + 2 retries", "Build technical task\nor request clarification.\nFallback: pass user prompt")
 
-        Component(rag, "RAG Retriever", "BM25Okapi", "102 examples + Lua docs\nCPU-only, ~10ms")
+        Component(rag, "RAG Retriever", "BM25Okapi", "102 curated examples.\nCPU-only, ~10 ms")
 
         Component(qa, "QA Planner", "LLM", "Generate mock wf.vars\n+ expected output")
 
-        Component(coder, "Coder Agent", "LLM", "Generate Lua 5.5.\nRetries with previous\ncode + errors")
+        Component(coder, "Coder Agent", "LLM", "Generate Lua 5.5.\nOn retry receives previous\ncode + reviewer errors")
 
-        Component(reviewer, "Reviewer", "Deterministic", "3 retries (sec/syn/run)\n+ 3 retries (output mismatch).\nBest-effort fallback")
+        Component(reviewer, "Reviewer", "Deterministic", "3 retries (security/syntax/runtime)\n+ 3 retries (output mismatch).\nBest-effort fallback")
 
         Component(security, "Security Linter", "25 regex", "Block os/io/require/debug/_G")
-        Component(syntax, "Syntax Checker", "luacheck", "Lua 5.5 syntax")
-        Component(sandbox, "Sandbox", "Lupa (Lua 5.5)", "Execute + verify\n10s timeout")
+        Component(syntax,   "Syntax Checker", "luacheck",   "Lua 5.5 syntax")
+        Component(sandbox,  "Sandbox",        "Lupa (Lua 5.5)", "Execute with mock wf.vars,\n10s timeout, expected match")
     }
-
-    Container(ollama, "Ollama", "ollama:0.20.5\nqwen2.5-coder:7b Q4_K_M", "Local LLM inference\n~5.9 GB VRAM")
-    ContainerDb(vol, "Model Storage", "Docker Volume", "Persistent weights")
 }
 
-' ===== RELATIONS =====
+' ===================== RELATIONS =====================
 
-Rel_D(user, router, "POST /generate", "JSON")
-Rel_R(user, octapi, "Deploys generated\nLua scripts", "")
+' --- L1: User
+Rel_D(user, router, "POST /generate {prompt, [context, session_id]}", "HTTP/JSON")
+Rel_R(user, octapi, "Deploys generated Lua scripts", "")
 
-Rel(router, sessions, "session/turn")
+' --- Router glue
+Rel(router, sessions, "get_or_create / append turn")
 
-Rel(router, analyst, "1. analyst")
-Rel(analyst, rag, "2. rag (if no clarification)")
-Rel(rag, qa, "3. qa_planner")
-Rel(qa, coder, "4. coder")
-Rel(coder, reviewer, "5. review")
+' --- Pipeline order (mirrors graph.py)
+Rel(router,  analyst,  "1. invoke pipeline")
+Rel(analyst, rag,      "2. clear task → rag")
+Rel(rag,     qa,       "3. qa_planner")
+Rel(qa,      coder,    "4. coder")
+Rel(coder,   reviewer, "5. review")
 
-Rel(reviewer, security, "5a")
-Rel(reviewer, syntax, "5b")
-Rel(reviewer, sandbox, "5c")
+' --- Reviewer fan-out (deterministic checks)
+Rel(reviewer, security, "5a. security_check")
+Rel(reviewer, syntax,   "5b. syntax_check")
+Rel(reviewer, sandbox,  "5c. sandbox_exec")
 
-Rel_Back(reviewer, coder, "RETRY (errors + prev code)", "")
+' --- Loops back into the pipeline
+Rel_U(reviewer, coder, "RETRY (errors + prev code)")
+Rel_U(analyst,  router, "clarification → END")
+Rel_U(reviewer, router, "SUCCESS / BEST_EFFORT → final code")
 
-Rel(analyst, ollama, "LLM", "HTTP")
-Rel(qa, ollama, "LLM", "HTTP")
-Rel(coder, ollama, "LLM", "HTTP")
-Rel(ollama, vol, "Models", "")
+' --- LLM calls (HTTP to Ollama)
+Rel(analyst, ollama, "LLM call", "HTTP :11434")
+Rel(qa,      ollama, "LLM call", "HTTP :11434")
+Rel(coder,   ollama, "LLM call", "HTTP :11434")
+Rel(ollama,  vol,    "Read/write models", "")
+
+note right of docker
+  No outbound network calls in app code.
+  All IO is api ↔ ollama HTTP and the
+  on-disk model cache. Verify by reading
+  src/ — there are no calls to external
+  AI APIs or third-party services.
+end note
 
 SHOW_LEGEND()
 @enduml
