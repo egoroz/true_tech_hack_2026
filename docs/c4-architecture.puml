@@ -7,30 +7,33 @@ title LocalScript — C4 Architecture (Context + Container + Component)
 
 ' ===== LEVEL 1: CONTEXT =====
 
-Person(user, "Integrator / Analyst", "Sends natural language prompts\nvia REST API / Swagger UI")
-System_Ext(octapi, "MWS Octapi LowCode", "Target platform:\nexecutes Lua 5.5 scripts")
+Person(user, "Integrator / Analyst", "Sends NL prompts\nvia REST / Swagger")
+System_Ext(octapi, "MWS Octapi LowCode", "Target platform:\nexecutes Lua 5.5")
 
 ' ===== LEVEL 2: CONTAINERS =====
 
-System_Boundary(docker, "Docker Compose (internal network, no internet)") {
+System_Boundary(docker, "Docker Compose") {
 
     ' ===== LEVEL 3: COMPONENTS =====
 
     Container_Boundary(api_bound, "Backend API (Python 3.11 / FastAPI :8080)") {
 
-        Component(router, "API Router", "FastAPI", "POST /generate\nGET /health, /docs\nSession management")
-        Component(sessions, "Session Store", "In-memory", "Last 5 turns\nper conversation")
-        Component(cache, "Semantic Cache", "BM25 + LRU", "200 entries,\ninstant response on hit")
+        Component(router, "API Router", "FastAPI", "POST /generate\nGET /health, /docs")
+        Component(sessions, "Session Store", "FIFO 10", "Last 5 turns/session")
 
-        Component(analyst, "Analyst Agent", "LLM", "Clarify or produce\ntechnical task")
-        Component(rag, "RAG Retriever", "BM25Okapi", "102 few-shot examples\nCPU-only, ~10ms")
+        Component(analyst, "Analyst Agent", "LLM + 2 retries", "Clarify or build\ntechnical task.\nFallback: pass prompt as-is")
+
+        Component(rag, "RAG Retriever", "BM25Okapi", "102 examples + Lua docs\nCPU-only, ~10ms")
+
         Component(qa, "QA Planner", "LLM", "Generate mock wf.vars\n+ expected output")
-        Component(coder, "Coder Agent", "LLM", "Generate Lua code\n+ continuation\n+ fix_truncated")
 
-        Component(reviewer, "Reviewer", "Deterministic", "3-level validation\nretry loop (max 5)")
-        Component(security, "Security Linter", "25 regex", "Block os/io/require")
-        Component(syntax, "Syntax Checker", "luacheck", "Syntax + globals")
-        Component(sandbox, "Sandbox", "Lupa/LuaJIT", "Execute + verify\n10s timeout")
+        Component(coder, "Coder Agent", "LLM", "Generate Lua 5.5.\nRetries with previous\ncode + errors")
+
+        Component(reviewer, "Reviewer", "Deterministic", "3 retries (sec/syn/run)\n+ 3 retries (output mismatch).\nBest-effort fallback")
+
+        Component(security, "Security Linter", "25 regex", "Block os/io/require/debug/_G")
+        Component(syntax, "Syntax Checker", "luacheck", "Lua 5.5 syntax")
+        Component(sandbox, "Sandbox", "Lupa (Lua 5.5)", "Execute + verify\n10s timeout")
     }
 
     Container(ollama, "Ollama", "ollama:0.20.5\nqwen2.5-coder:7b Q4_K_M", "Local LLM inference\n~5.9 GB VRAM")
@@ -39,21 +42,22 @@ System_Boundary(docker, "Docker Compose (internal network, no internet)") {
 
 ' ===== RELATIONS =====
 
-Rel_D(user, router, "HTTP request", "JSON")
-Rel_R(user, octapi, "Deploys Lua scripts", "")
+Rel_D(user, router, "POST /generate", "JSON")
+Rel_R(user, octapi, "Deploys generated\nLua scripts", "")
 
-Rel(router, sessions, "Session")
-Rel(router, cache, "1. Check")
-Rel(cache, analyst, "2. Miss")
-Rel(analyst, rag, "3. Task")
-Rel(rag, qa, "4. Context")
-Rel(qa, coder, "5. Test data")
-Rel(coder, reviewer, "6. Code")
-Rel(reviewer, security, "6a")
-Rel(reviewer, syntax, "6b")
-Rel(reviewer, sandbox, "6c")
-Rel_Back(reviewer, coder, "Retry", "errors")
-Rel(reviewer, cache, "7. Store")
+Rel(router, sessions, "session/turn")
+
+Rel(router, analyst, "1. analyst")
+Rel(analyst, rag, "2. rag (if no clarification)")
+Rel(rag, qa, "3. qa_planner")
+Rel(qa, coder, "4. coder")
+Rel(coder, reviewer, "5. review")
+
+Rel(reviewer, security, "5a")
+Rel(reviewer, syntax, "5b")
+Rel(reviewer, sandbox, "5c")
+
+Rel_Back(reviewer, coder, "RETRY (errors + prev code)", "")
 
 Rel(analyst, ollama, "LLM", "HTTP")
 Rel(qa, ollama, "LLM", "HTTP")

@@ -25,16 +25,16 @@ async def generate_code(request: GenerateRequest):
             "input_context": request.context,
             "chat_history": session.format_history_for_prompt(),
             "iterations_count": 0,
+            "logic_iterations_count": 0,
             "all_errors": [],
         }
 
         result = await pipeline.ainvoke(initial_state)
 
-        is_clarification = False
-        if result.get("clarification_needed"):
+        is_clarification = bool(result.get("clarification_needed"))
+        if is_clarification:
             question = result.get("clarification_question", "Please provide more details.")
             code = f"-- [SYSTEM CLARIFICATION]\n-- {question}\nreturn nil"
-            is_clarification = True
         elif not result.get("final_code"):
             code = "-- [ERROR] Failed to generate valid code.\nreturn nil"
         else:
