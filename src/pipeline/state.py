@@ -1,15 +1,10 @@
 from typing import TypedDict, Any, List, Dict, Optional
 
-class InteractionTurnDict(TypedDict):
-    user_prompt: str
-    user_context: Optional[Dict[str, Any]]
-    assistant_response: str
-    is_clarification: bool
 
 class AgentState(TypedDict, total=False):
     user_prompt: str
     input_context: Optional[Dict[str, Any]]
-    chat_history: List[InteractionTurnDict]
+    chat_history: str  # formatted conversation history
 
     clarification_needed: bool
     clarification_question: str

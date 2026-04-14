@@ -33,11 +33,14 @@ def build_coder_prompt(
     rag_context: str = "",
     test_data: str = "",
     previous_errors: list[str] | None = None,
+    chat_history: str = "",
 ) -> str:
     if len(technical_task) > MAX_PROMPT_LENGTH:
         technical_task = technical_task[:MAX_PROMPT_LENGTH]
 
     parts = []
+    if chat_history:
+        parts.append(f"CONVERSATION HISTORY:\n{chat_history}")
     if rag_context:
         parts.append(f"REFERENCE EXAMPLES:\n{rag_context}")
 

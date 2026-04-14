@@ -38,7 +38,12 @@ def build_pipeline(llm_call: LLMCall) -> Any:
 
         logger.info("[Analyst] Analyzing: %s", state["user_prompt"][:60])
         try:
-            result = await run_analyst(state["user_prompt"], state.get("input_context") or {}, llm_call)
+            result = await run_analyst(
+                state["user_prompt"],
+                state.get("input_context") or {},
+                llm_call,
+                chat_history=state.get("chat_history", ""),
+            )
         except Exception as e:
             logger.error("[Analyst] Error: %s, falling back to raw prompt", e)
             return {"clarification_needed": False, "technical_task": state["user_prompt"]}
@@ -101,6 +106,7 @@ def build_pipeline(llm_call: LLMCall) -> Any:
             technical_task=task,
             rag_context=rag_context,
             test_data=test_data,
+            chat_history=state.get("chat_history", ""),
             previous_errors=errors if iteration > 0 else None,
         )
 

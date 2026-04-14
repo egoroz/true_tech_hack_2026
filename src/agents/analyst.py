@@ -55,6 +55,7 @@ async def run_analyst(
     user_prompt: str,
     context_data: dict[str, Any],
     llm_call: Callable[[str, str], Awaitable[str]],
+    chat_history: str = "",
 ) -> dict[str, Any]:
     if not user_prompt or not user_prompt.strip():
         return {
@@ -62,7 +63,10 @@ async def run_analyst(
             "question": "Please describe the Lua script you need.",
         }
 
-    prompt = f"USER REQUEST:\n{user_prompt[:MAX_PROMPT_LENGTH]}\n\n"
+    prompt = ""
+    if chat_history:
+        prompt += f"CONVERSATION HISTORY:\n{chat_history}\n\n"
+    prompt += f"USER REQUEST:\n{user_prompt[:MAX_PROMPT_LENGTH]}\n\n"
     if context_data:
         import json
         ctx_str = json.dumps(context_data, ensure_ascii=False, indent=2)[:1500]
