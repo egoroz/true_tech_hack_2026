@@ -25,7 +25,7 @@ Container_Boundary(api, "Backend API (FastAPI :8080)") {
 
     Component(reviewer, "Reviewer", "Deterministic", "Orchestrates 3-level\nvalidation, retry logic,\nauto case-fix")
 
-    Component(security, "Security Linter", "28 regex patterns", "Block os.*, io.*,\nrequire, debug, _G")
+    Component(security, "Security Linter", "25 regex patterns", "Block os.*, io.*,\nrequire, debug, _G")
 
     Component(syntax, "Syntax Checker", "luacheck CLI", "Syntax errors,\nundeclared variables")
 

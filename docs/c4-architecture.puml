@@ -28,7 +28,7 @@ System_Boundary(docker, "Docker Compose (internal network, no internet)") {
         Component(coder, "Coder Agent", "LLM", "Generate Lua code\n+ continuation\n+ fix_truncated")
 
         Component(reviewer, "Reviewer", "Deterministic", "3-level validation\nretry loop (max 5)")
-        Component(security, "Security Linter", "28 regex", "Block os/io/require")
+        Component(security, "Security Linter", "25 regex", "Block os/io/require")
         Component(syntax, "Syntax Checker", "luacheck", "Syntax + globals")
         Component(sandbox, "Sandbox", "Lupa/LuaJIT", "Execute + verify\n10s timeout")
     }
