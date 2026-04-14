@@ -6,30 +6,20 @@
     "context_json": {
       "wf": {
         "vars": {
-          "emails": [
-            "user1@example.com",
-            "user2@example.com",
-            "user3@example.com"
-          ]
+          "emails": ["user1@example.com", "user2@example.com", "user3@example.com"]
         }
       }
     },
-    "expected_code": "return wf.vars.emails[#wf.vars.emails]",
-    "expected_json_wrapper": "{\"lastEmail\":\"lua{return wf.vars.emails[#wf.vars.emails]}lua\"}"
+    "expected_code": "return wf.vars.emails[#wf.vars.emails]"
   },
   {
     "id": 2,
     "description": "Увеличивай значение переменной try_count_n на каждой итерации",
     "tags": ["counter", "increment", "number", "iteration"],
     "context_json": {
-      "wf": {
-        "vars": {
-          "try_count_n": 3
-        }
-      }
+      "wf": { "vars": { "try_count_n": 3 } }
     },
-    "expected_code": "return wf.vars.try_count_n + 1",
-    "expected_json_wrapper": "{\"try_count_n\":\"lua{return wf.vars.try_count_n + 1}lua\"}"
+    "expected_code": "return wf.vars.try_count_n + 1"
   },
   {
     "id": 3,
@@ -40,27 +30,14 @@
         "vars": {
           "RESTbody": {
             "result": [
-              {
-                "ID": 123,
-                "ENTITY_ID": 456,
-                "CALL": "example_call_1",
-                "OTHER_KEY_1": "value1",
-                "OTHER_KEY_2": "value2"
-              },
-              {
-                "ID": 789,
-                "ENTITY_ID": 101,
-                "CALL": "example_call_2",
-                "EXTRA_KEY_1": "value3",
-                "EXTRA_KEY_2": "value4"
-              }
+              {"ID": 123, "ENTITY_ID": 456, "CALL": "example_call_1", "OTHER_KEY_1": "value1"},
+              {"ID": 789, "ENTITY_ID": 101, "CALL": "example_call_2", "EXTRA_KEY_1": "value3"}
             ]
           }
         }
       }
     },
-    "expected_code": "result = wf.vars.RESTbody.result\nfor _, filteredEntry in pairs(result) do\n\tfor key, value in pairs(filteredEntry) do\n\t\tif key ~= \"ID\" and key ~= \"ENTITY_ID\" and key ~= \"CALL\" then\n\t\t\tfilteredEntry[key] = nil\n\t\tend\n\tend\nend\nreturn result",
-    "expected_json_wrapper": null
+    "expected_code": "result = wf.vars.RESTbody.result\nfor _, filteredEntry in pairs(result) do\n\tfor key, value in pairs(filteredEntry) do\n\t\tif key ~= \"ID\" and key ~= \"ENTITY_ID\" and key ~= \"CALL\" then\n\t\t\tfilteredEntry[key] = nil\n\t\tend\n\tend\nend\nreturn result"
   },
   {
     "id": 4,
@@ -72,48 +49,15 @@
           "json": {
             "IDOC": {
               "ZCDF_HEAD": {
-                "DELIVERY": "123456789",
-                "SUBJECT": "Order Confirmation",
                 "DATUM": "20231015",
-                "TIME": "153000",
-                "STATUS": "Confirmed",
-                "ROUTE": "Route 66",
-                "ROUTE_TXT": "Main Distribution Route",
-                "ZCDF_PACKAGES": [
-                  {
-                    "id": "PKG001",
-                    "number": "EXIDV001",
-                    "weight": "10",
-                    "volume": "50",
-                    "length": "100",
-                    "width": "50",
-                    "height": "30",
-                    "items": [
-                      {"sku": "SKU001", "externalId": "MAT001", "quantity": "5", "weight": "2"},
-                      {"sku": "SKU002", "externalId": "MAT002", "quantity": "3", "weight": "1"}
-                    ]
-                  },
-                  {
-                    "id": "PKG002",
-                    "number": "EXIDV002",
-                    "weight": "20",
-                    "volume": "60",
-                    "length": "120",
-                    "width": "60",
-                    "height": "40",
-                    "items": [
-                      {"sku": "SKU003", "externalId": "MAT003", "quantity": "10", "weight": "2"}
-                    ]
-                  }
-                ]
+                "TIME": "153000"
               }
             }
           }
         }
       }
     },
-    "expected_code": "DATUM = wf.vars.json.IDOC.ZCDF_HEAD.DATUM\nTIME = wf.vars.json.IDOC.ZCDF_HEAD.TIME\n\nlocal function safe_sub(str, start, finish)\n\tlocal s = string.sub(str, start, math.min(finish, #str))\n\treturn s ~= \"\" and s or \"00\"\nend\n\nyear = safe_sub(DATUM, 1, 4)\nmonth = safe_sub(DATUM, 5, 6)\nday = safe_sub(DATUM, 7, 8)\nhour = safe_sub(TIME, 1, 2)\nminute = safe_sub(TIME, 3, 4)\nsecond = safe_sub(TIME, 5, 6)\n\niso_date = string.format(\n\t'%s-%s-%sT%s:%s:%s.00000Z',\n\tyear, month, day,\n\thour, minute, second\n)\n\nreturn iso_date",
-    "expected_json_wrapper": null
+    "expected_code": "DATUM = wf.vars.json.IDOC.ZCDF_HEAD.DATUM\nTIME = wf.vars.json.IDOC.ZCDF_HEAD.TIME\n\nlocal function safe_sub(str, start, finish)\n\tlocal s = string.sub(str, start, math.min(finish, #str))\n\treturn s ~= \"\" and s or \"00\"\nend\n\nyear = safe_sub(DATUM, 1, 4)\nmonth = safe_sub(DATUM, 5, 6)\nday = safe_sub(DATUM, 7, 8)\nhour = safe_sub(TIME, 1, 2)\nminute = safe_sub(TIME, 3, 4)\nsecond = safe_sub(TIME, 5, 6)\n\niso_date = string.format(\n\t'%s-%s-%sT%s:%s:%s.00000Z',\n\tyear, month, day,\n\thour, minute, second\n)\n\nreturn iso_date"
   },
   {
     "id": 5,
@@ -135,8 +79,7 @@
         }
       }
     },
-    "expected_code": "function ensureArray(t)\n\tif type(t) ~= \"table\" then\n\t\treturn {t}\n\tend\n\tlocal isArray = true\n\tfor k, v in pairs(t) do\n\t\tif type(k) ~= \"number\" or math.floor(k) ~= k then\n\t\t\tisArray = false\n\t\t\tbreak\n\t\tend\n\tend\n\treturn isArray and t or {t}\nend\n\nfunction ensureAllItemsAreArrays(objectsArray)\n\tif type(objectsArray) ~= \"table\" then\n\t\treturn objectsArray\n\tend\n\tfor _, obj in ipairs(objectsArray) do\n\t\tif type(obj) == \"table\" and obj.items then\n\t\t\tobj.items = ensureArray(obj.items)\n\t\tend\n\tend\n\treturn objectsArray\nend\n\nreturn ensureAllItemsAreArrays(wf.vars.json.IDOC.ZCDF_HEAD.ZCDF_PACKAGES)",
-    "expected_json_wrapper": null
+    "expected_code": "function ensureArray(t)\n\tif type(t) ~= \"table\" then\n\t\treturn {t}\n\tend\n\tlocal isArray = true\n\tfor k, v in pairs(t) do\n\t\tif type(k) ~= \"number\" or math.floor(k) ~= k then\n\t\t\tisArray = false\n\t\t\tbreak\n\t\tend\n\tend\n\treturn isArray and t or {t}\nend\n\nfunction ensureAllItemsAreArrays(objectsArray)\n\tif type(objectsArray) ~= \"table\" then\n\t\treturn objectsArray\n\tend\n\tfor _, obj in ipairs(objectsArray) do\n\t\tif type(obj) == \"table\" and obj.items then\n\t\t\tobj.items = ensureArray(obj.items)\n\t\tend\n\tend\n\treturn objectsArray\nend\n\nreturn ensureAllItemsAreArrays(wf.vars.json.IDOC.ZCDF_HEAD.ZCDF_PACKAGES)"
   },
   {
     "id": 6,
@@ -154,21 +97,19 @@
         }
       }
     },
-    "expected_code": "local result = _utils.array.new()\nlocal items = wf.vars.parsedCsv\n\nfor _, item in ipairs(items) do\n\tif (item.Discount ~= \"\" and item.Discount ~= nil) or (item.Markdown ~= \"\" and item.Markdown ~= nil) then\n\t\ttable.insert(result, item)\n\tend\nend\n\nreturn result",
-    "expected_json_wrapper": null
+    "expected_code": "local result = _utils.array.new()\nlocal items = wf.vars.parsedCsv\n\nfor _, item in ipairs(items) do\n\tif (item.Discount ~= \"\" and item.Discount ~= nil) or (item.Markdown ~= \"\" and item.Markdown ~= nil) then\n\t\ttable.insert(result, item)\n\tend\nend\n\nreturn result"
   },
   {
     "id": 7,
     "description": "Добавь переменную с квадратом числа",
     "tags": ["math", "square", "tonumber", "simple"],
-    "context_json": null,
-    "expected_code": "local n = tonumber('5')\nreturn n * n",
-    "expected_json_wrapper": "{\"num\": \"lua{return tonumber('5')}lua\", \"squared\": \"lua{local n = tonumber('5')\\nreturn n * n}lua\"}"
+    "context_json": { "wf": { "vars": { "num": 5 } } },
+    "expected_code": "local n = tonumber(wf.vars.num)\nreturn n * n"
   },
   {
     "id": 8,
     "description": "Конвертируй время в переменной recallTime в unix-формат",
-    "tags": ["time", "unix", "epoch", "ISO8601", "parse", "convert", "initVariables"],
+    "tags": ["time", "unix", "epoch", "ISO8601", "parse", "convert", "timestamp", "initVariables"],
     "context_json": {
       "wf": {
         "initVariables": {
@@ -176,30 +117,22 @@
         }
       }
     },
-    "expected_code": "local iso_time = wf.initVariables.recallTime\nlocal days_in_month = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}\n\nif not iso_time or not iso_time:match(\"^%d%d%d%d%-%d%d%-%d%dT\") then\n\treturn nil\nend\n\nlocal function is_leap_year(year)\n\treturn (year % 4 == 0 and year % 100 ~= 0) or (year % 400 == 0)\nend\n\nlocal function days_since_epoch(year, month, day)\n\tlocal days = 0\n\tfor y = 1970, year - 1 do\n\t\tdays = days + (is_leap_year(y) and 366 or 365)\n\tend\n\tfor m = 1, month - 1 do\n\t\tdays = days + days_in_month[m]\n\t\tif m == 2 and is_leap_year(year) then\n\t\t\tdays = days + 1\n\t\tend\n\tend\n\tdays = days + (day - 1)\n\treturn days\nend\n\nlocal function parse_iso8601_to_epoch(iso_str)\n\tif not iso_str then\n\t\terror(\"Date not set (nil)\")\n\tend\n\tlocal year, month, day, hour, min, sec, ms, offset_sign, offset_hour, offset_min =\n\t\tiso_str:match(\"(%d+)-(%d+)-(%d+)T(%d+):(%d+):(%d+)%.(%d+)([+-])(%d+):(%d+)\")\n\tif not year then\n\t\tyear, month, day, hour, min, sec, offset_sign, offset_hour, offset_min =\n\t\t\tiso_str:match(\"(%d+)-(%d+)-(%d+)T(%d+):(%d+):(%d+)([+-])(%d+):(%d+)\")\n\t\tms = 0\n\tend\n\tif not year then\n\t\terror(\"Cannot parse date: \" .. tostring(iso_str))\n\tend\n\tyear = tonumber(year)\n\tmonth = tonumber(month)\n\tday = tonumber(day)\n\thour = tonumber(hour)\n\tmin = tonumber(min)\n\tsec = tonumber(sec)\n\tms = tonumber(ms) or 0\n\toffset_hour = tonumber(offset_hour)\n\toffset_min = tonumber(offset_min)\n\tlocal total_days = days_since_epoch(year, month, day)\n\tlocal total_seconds = total_days * 86400 + hour * 3600 + min * 60 + sec\n\tlocal offset_seconds = offset_hour * 3600 + offset_min * 60\n\tif offset_sign == \"-\" then\n\t\toffset_seconds = -offset_seconds\n\tend\n\treturn total_seconds - offset_seconds\nend\n\nlocal epoch_seconds = parse_iso8601_to_epoch(iso_time)\nreturn epoch_seconds",
-    "expected_json_wrapper": null
+    "expected_code": "local iso_time = wf.initVariables.recallTime\nlocal days_in_month = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}\n\nlocal function is_leap_year(year)\n\treturn (year % 4 == 0 and year % 100 ~= 0) or (year % 400 == 0)\nend\n\nlocal function days_since_epoch(year, month, day)\n\tlocal days = 0\n\tfor y = 1970, year - 1 do\n\t\tdays = days + (is_leap_year(y) and 366 or 365)\n\tend\n\tfor m = 1, month - 1 do\n\t\tdays = days + days_in_month[m]\n\t\tif m == 2 and is_leap_year(year) then\n\t\t\tdays = days + 1\n\t\tend\n\tend\n\tdays = days + (day - 1)\n\treturn days\nend\n\nlocal year, month, day, hour, min, sec =\n\tiso_time:match(\"(%d+)-(%d+)-(%d+)T(%d+):(%d+):(%d+)\")\nyear = tonumber(year)\nmonth = tonumber(month)\nday = tonumber(day)\nhour = tonumber(hour)\nmin = tonumber(min)\nsec = tonumber(sec)\n\nlocal total_days = days_since_epoch(year, month, day)\nlocal total_seconds = total_days * 86400 + hour * 3600 + min * 60 + sec\n\nreturn total_seconds"
   },
   {
     "id": 9,
-    "description": "Смапь поля из XML-ответа в JSON-объект: возьми поля name, price и quantity из wf.vars.xmlData и собери их в новый объект",
-    "tags": ["map", "xml", "json", "transform", "object", "fields"],
+    "description": "Смапь поля из XML-ответа в JSON-объект: возьми поля name, price и quantity из вложенной структуры и собери их в новый объект. IMPORTANT: XML data is ALREADY PARSED into Lua tables, access fields via dot notation, NEVER use string.match to parse",
+    "tags": ["map", "xml", "json", "transform", "object", "fields", "extract", "mapping"],
     "context_json": {
       "wf": {
         "vars": {
-          "xmlData": {
-            "order": {
-              "name": "Widget A",
-              "price": "19.99",
-              "quantity": "5",
-              "internalCode": "WA-001",
-              "warehouse": "MSK-3"
-            }
+          "source_data": {
+            "Product": {"name": "Widget A", "price": "19.99", "quantity": "5", "internalCode": "WA-001"}
           }
         }
       }
     },
-    "expected_code": "local order = wf.vars.xmlData.order\nlocal result = {}\nresult.name = order.name\nresult.price = tonumber(order.price)\nresult.quantity = tonumber(order.quantity)\nreturn result",
-    "expected_json_wrapper": null
+    "expected_code": "local product = wf.vars.source_data.Product\nlocal result = {}\nresult.name = product.name\nresult.price = tonumber(product.price)\nresult.quantity = tonumber(product.quantity)\nreturn result"
   },
   {
     "id": 10,
@@ -208,31 +141,18 @@
     "context_json": {
       "wf": {
         "vars": {
-          "order": {
-            "name": "John",
-            "email": "",
-            "phone": null,
-            "address": "Moscow"
-          }
+          "order": {"name": "John", "email": "", "phone": null, "address": "Moscow"}
         }
       }
     },
-    "expected_code": "local order = wf.vars.order\nlocal required = {\"name\", \"email\", \"phone\"}\nlocal missing = _utils.array.new()\n\nfor _, field in ipairs(required) do\n\tif order[field] == nil or order[field] == \"\" then\n\t\ttable.insert(missing, field)\n\tend\nend\n\nreturn missing",
-    "expected_json_wrapper": null
+    "expected_code": "local order = wf.vars.order\nlocal required = {\"name\", \"email\", \"phone\"}\nlocal missing = _utils.array.new()\n\nfor _, field in ipairs(required) do\n\tif order[field] == nil or order[field] == \"\" then\n\t\ttable.insert(missing, field)\n\tend\nend\n\nreturn missing"
   },
   {
     "id": 11,
     "description": "Проверь что значение поля email соответствует формату email-адреса с помощью регулярного выражения",
     "tags": ["regex", "pattern", "validate", "email", "string.match"],
-    "context_json": {
-      "wf": {
-        "vars": {
-          "email": "user@example.com"
-        }
-      }
-    },
-    "expected_code": "local email = wf.vars.email\nlocal pattern = \"^[%w%.%-_]+@[%w%.%-]+%.[%a]+$\"\nif email and string.match(email, pattern) then\n\treturn true\nelse\n\treturn false\nend",
-    "expected_json_wrapper": null
+    "context_json": { "wf": { "vars": { "email": "user@example.com" } } },
+    "expected_code": "local email = wf.vars.email\nlocal pattern = \"^[%w%.%-_]+@[%w%.%-]+%.[%a]+$\"\nif email and string.match(email, pattern) then\n\treturn true\nelse\n\treturn false\nend"
   },
   {
     "id": 12,
@@ -249,54 +169,946 @@
         }
       }
     },
-    "expected_code": "local total = 0\nfor _, tx in ipairs(wf.vars.transactions) do\n\ttotal = total + (tonumber(tx.amount) or 0)\nend\nreturn total",
-    "expected_json_wrapper": null
+    "expected_code": "local total = 0\nfor _, tx in ipairs(wf.vars.transactions) do\n\ttotal = total + (tonumber(tx.amount) or 0)\nend\nreturn total"
   },
   {
     "id": 13,
     "description": "Проверь номер телефона на соответствие формату +7XXXXXXXXXX (российский номер)",
     "tags": ["regex", "pattern", "validate", "phone", "string.match", "russian"],
-    "context_json": {
-      "wf": {
-        "vars": {
-          "phone": "+79161234567"
-        }
-      }
-    },
-    "expected_code": "local phone = wf.vars.phone\nlocal pattern = \"^%+7%d%d%d%d%d%d%d%d%d%d$\"\nif phone and string.match(phone, pattern) then\n\treturn true\nelse\n\treturn false\nend",
-    "expected_json_wrapper": null
+    "context_json": { "wf": { "vars": { "phone": "+79161234567" } } },
+    "expected_code": "local phone = wf.vars.phone\nlocal pattern = \"^%+7%d%d%d%d%d%d%d%d%d%d$\"\nif phone and string.match(phone, pattern) then\n\treturn true\nelse\n\treturn false\nend"
   },
   {
     "id": 14,
     "description": "Преобразуй массив объектов в словарь, где ключом будет поле id каждого объекта",
-    "tags": ["transform", "array", "table", "dictionary", "map", "key"],
+    "tags": ["transform", "array", "table", "dictionary", "map", "key", "index"],
     "context_json": {
       "wf": {
         "vars": {
           "items": [
             {"id": "a1", "name": "Item A", "price": 10},
-            {"id": "b2", "name": "Item B", "price": 20},
-            {"id": "c3", "name": "Item C", "price": 30}
+            {"id": "b2", "name": "Item B", "price": 20}
           ]
         }
       }
     },
-    "expected_code": "local result = {}\nfor _, item in ipairs(wf.vars.items) do\n\tresult[item.id] = item\nend\nreturn result",
-    "expected_json_wrapper": null
+    "expected_code": "local result = {}\nfor _, item in ipairs(wf.vars.items) do\n\tresult[item.id] = item\nend\nreturn result"
   },
   {
     "id": 15,
     "description": "Объедини два массива в один новый массив",
     "tags": ["array", "merge", "concat", "combine", "table.insert"],
     "context_json": {
+      "wf": { "vars": { "arr1": ["a", "b", "c"], "arr2": ["d", "e", "f"] } }
+    },
+    "expected_code": "local result = _utils.array.new()\nfor _, v in ipairs(wf.vars.arr1) do\n\ttable.insert(result, v)\nend\nfor _, v in ipairs(wf.vars.arr2) do\n\ttable.insert(result, v)\nend\nreturn result"
+  },
+  {
+    "id": 16,
+    "description": "Напиши функцию быстрой сортировки (quicksort) массива чисел",
+    "tags": ["algorithm", "sort", "quicksort", "recursive", "array", "numbers"],
+    "context_json": {
+      "wf": { "vars": { "numbers": [5, 3, 8, 1, 9, 2, 7] } }
+    },
+    "expected_code": "local function quicksort(arr, low, high)\n\tif low < high then\n\t\tlocal pivot = arr[high]\n\t\tlocal i = low - 1\n\t\tfor j = low, high - 1 do\n\t\t\tif arr[j] <= pivot then\n\t\t\t\ti = i + 1\n\t\t\t\tarr[i], arr[j] = arr[j], arr[i]\n\t\t\tend\n\t\tend\n\t\tarr[i + 1], arr[high] = arr[high], arr[i + 1]\n\t\tlocal pi = i + 1\n\t\tquicksort(arr, low, pi - 1)\n\t\tquicksort(arr, pi + 1, high)\n\tend\nend\n\nlocal nums = wf.vars.numbers\nquicksort(nums, 1, #nums)\nreturn nums"
+  },
+  {
+    "id": 17,
+    "description": "Напиши сортировку пузырьком массива чисел",
+    "tags": ["algorithm", "sort", "bubble", "array", "numbers"],
+    "context_json": {
+      "wf": { "vars": { "data": [64, 34, 25, 12, 22, 11, 90] } }
+    },
+    "expected_code": "local arr = wf.vars.data\nlocal n = #arr\nfor i = 1, n - 1 do\n\tfor j = 1, n - i do\n\t\tif arr[j] > arr[j + 1] then\n\t\t\tarr[j], arr[j + 1] = arr[j + 1], arr[j]\n\t\tend\n\tend\nend\nreturn arr"
+  },
+  {
+    "id": 18,
+    "description": "Найди элемент в отсортированном массиве бинарным поиском",
+    "tags": ["algorithm", "search", "binary", "array", "sorted", "find"],
+    "context_json": {
+      "wf": { "vars": { "sorted_arr": [1, 3, 5, 7, 9, 11, 13], "target": 7 } }
+    },
+    "expected_code": "local arr = wf.vars.sorted_arr\nlocal target = wf.vars.target\nlocal low = 1\nlocal high = #arr\n\nwhile low <= high do\n\tlocal mid = math.floor((low + high) / 2)\n\tif arr[mid] == target then\n\t\treturn mid\n\telseif arr[mid] < target then\n\t\tlow = mid + 1\n\telse\n\t\thigh = mid - 1\n\tend\nend\n\nreturn nil"
+  },
+  {
+    "id": 19,
+    "description": "Найди элемент в массиве линейным поиском, верни его индекс или nil",
+    "tags": ["algorithm", "search", "linear", "find", "array", "index"],
+    "context_json": {
+      "wf": { "vars": { "items": ["apple", "banana", "cherry", "date"], "target": "cherry" } }
+    },
+    "expected_code": "local items = wf.vars.items\nlocal target = wf.vars.target\n\nfor i, v in ipairs(items) do\n\tif v == target then\n\t\treturn i\n\tend\nend\n\nreturn nil"
+  },
+  {
+    "id": 20,
+    "description": "Вычисли факториал числа",
+    "tags": ["math", "factorial", "recursive", "number", "algorithm"],
+    "context_json": {
+      "wf": { "vars": { "n": 5 } }
+    },
+    "expected_code": "local function factorial(n)\n\tif n <= 1 then\n\t\treturn 1\n\tend\n\treturn n * factorial(n - 1)\nend\n\nreturn factorial(wf.vars.n)"
+  },
+  {
+    "id": 21,
+    "description": "Вычисли N-е число Фибоначчи",
+    "tags": ["math", "fibonacci", "algorithm", "number", "sequence"],
+    "context_json": {
+      "wf": { "vars": { "n": 10 } }
+    },
+    "expected_code": "local n = wf.vars.n\nif n <= 0 then\n\treturn 0\nend\nif n == 1 then\n\treturn 1\nend\n\nlocal a, b = 0, 1\nfor i = 2, n do\n\ta, b = b, a + b\nend\n\nreturn b"
+  },
+  {
+    "id": 22,
+    "description": "Найди наибольший общий делитель (НОД) двух чисел",
+    "tags": ["math", "gcd", "algorithm", "euclidean", "number"],
+    "context_json": {
+      "wf": { "vars": { "a": 48, "b": 18 } }
+    },
+    "expected_code": "local function gcd(a, b)\n\twhile b ~= 0 do\n\t\ta, b = b, a % b\n\tend\n\treturn a\nend\n\nreturn gcd(wf.vars.a, wf.vars.b)"
+  },
+  {
+    "id": 23,
+    "description": "Найди наименьшее общее кратное (НОК) двух чисел",
+    "tags": ["math", "lcm", "gcd", "algorithm", "number"],
+    "context_json": {
+      "wf": { "vars": { "a": 12, "b": 8 } }
+    },
+    "expected_code": "local function gcd(a, b)\n\twhile b ~= 0 do\n\t\ta, b = b, a % b\n\tend\n\treturn a\nend\n\nlocal a = wf.vars.a\nlocal b = wf.vars.b\nreturn (a * b) / gcd(a, b)"
+  },
+  {
+    "id": 24,
+    "description": "Проверь является ли число простым",
+    "tags": ["math", "prime", "check", "number", "algorithm"],
+    "context_json": {
+      "wf": { "vars": { "number": 17 } }
+    },
+    "expected_code": "local n = wf.vars.number\nif n < 2 then\n\treturn false\nend\nif n == 2 then\n\treturn true\nend\nif n % 2 == 0 then\n\treturn false\nend\n\nfor i = 3, math.floor(math.sqrt(n)), 2 do\n\tif n % i == 0 then\n\t\treturn false\n\tend\nend\n\nreturn true"
+  },
+  {
+    "id": 25,
+    "description": "Разбей строку по разделителю (split)",
+    "tags": ["string", "split", "delimiter", "separator", "parse", "explode"],
+    "context_json": {
+      "wf": { "vars": { "text": "one,two,three,four", "delimiter": "," } }
+    },
+    "expected_code": "local text = wf.vars.text\nlocal delimiter = wf.vars.delimiter\nlocal result = _utils.array.new()\n\nlocal pattern = \"([^\" .. delimiter .. \"]+)\"\nfor part in string.gmatch(text, pattern) do\n\ttable.insert(result, part)\nend\n\nreturn result"
+  },
+  {
+    "id": 26,
+    "description": "Соедини элементы массива в строку через разделитель (join)",
+    "tags": ["string", "join", "concat", "array", "separator", "implode"],
+    "context_json": {
+      "wf": { "vars": { "parts": ["hello", "world", "lua"], "sep": " " } }
+    },
+    "expected_code": "local parts = wf.vars.parts\nlocal sep = wf.vars.sep\nlocal result = \"\"\n\nfor i, v in ipairs(parts) do\n\tif i > 1 then\n\t\tresult = result .. sep\n\tend\n\tresult = result .. tostring(v)\nend\n\nreturn result"
+  },
+  {
+    "id": 27,
+    "description": "Убери пробелы в начале и конце строки (trim)",
+    "tags": ["string", "trim", "whitespace", "strip", "clean"],
+    "context_json": {
+      "wf": { "vars": { "text": "  hello world  " } }
+    },
+    "expected_code": "local text = wf.vars.text\nreturn string.match(text, \"^%s*(.-)%s*$\")"
+  },
+  {
+    "id": 28,
+    "description": "Замени все вхождения подстроки в строке",
+    "tags": ["string", "replace", "gsub", "substitute", "find"],
+    "context_json": {
+      "wf": { "vars": { "text": "hello world hello", "old": "hello", "new": "hi" } }
+    },
+    "expected_code": "local text = wf.vars.text\nlocal old = wf.vars.old\nlocal new_str = wf.vars.new\nlocal result = string.gsub(text, old, new_str)\nreturn result"
+  },
+  {
+    "id": 29,
+    "description": "Переверни строку задом наперёд",
+    "tags": ["string", "reverse", "algorithm"],
+    "context_json": {
+      "wf": { "vars": { "text": "Hello World" } }
+    },
+    "expected_code": "return string.reverse(wf.vars.text)"
+  },
+  {
+    "id": 30,
+    "description": "Преобразуй строку в верхний регистр",
+    "tags": ["string", "upper", "case", "uppercase", "convert"],
+    "context_json": {
+      "wf": { "vars": { "text": "hello world" } }
+    },
+    "expected_code": "return string.upper(wf.vars.text)"
+  },
+  {
+    "id": 31,
+    "description": "Преобразуй строку в нижний регистр",
+    "tags": ["string", "lower", "case", "lowercase", "convert"],
+    "context_json": {
+      "wf": { "vars": { "text": "Hello World" } }
+    },
+    "expected_code": "return string.lower(wf.vars.text)"
+  },
+  {
+    "id": 32,
+    "description": "Посчитай количество вхождений подстроки в строку",
+    "tags": ["string", "count", "occurrences", "find", "search"],
+    "context_json": {
+      "wf": { "vars": { "text": "abcabcabc", "sub": "abc" } }
+    },
+    "expected_code": "local text = wf.vars.text\nlocal sub = wf.vars.sub\nlocal count = 0\nlocal start = 1\n\nwhile true do\n\tlocal pos = string.find(text, sub, start, true)\n\tif not pos then\n\t\tbreak\n\tend\n\tcount = count + 1\n\tstart = pos + 1\nend\n\nreturn count"
+  },
+  {
+    "id": 33,
+    "description": "Проверь начинается ли строка с определённого префикса",
+    "tags": ["string", "starts", "prefix", "check", "startswith"],
+    "context_json": {
+      "wf": { "vars": { "text": "hello world", "prefix": "hello" } }
+    },
+    "expected_code": "local text = wf.vars.text\nlocal prefix = wf.vars.prefix\nreturn string.sub(text, 1, #prefix) == prefix"
+  },
+  {
+    "id": 34,
+    "description": "Проверь заканчивается ли строка определённым суффиксом",
+    "tags": ["string", "ends", "suffix", "check", "endswith"],
+    "context_json": {
+      "wf": { "vars": { "text": "hello world", "suffix": "world" } }
+    },
+    "expected_code": "local text = wf.vars.text\nlocal suffix = wf.vars.suffix\nreturn string.sub(text, -#suffix) == suffix"
+  },
+  {
+    "id": 35,
+    "description": "Дополни строку слева нулями до заданной длины (left pad)",
+    "tags": ["string", "pad", "left", "zero", "format", "lpad"],
+    "context_json": {
+      "wf": { "vars": { "value": "42", "length": 6 } }
+    },
+    "expected_code": "local value = tostring(wf.vars.value)\nlocal length = wf.vars.length\nwhile #value < length do\n\tvalue = \"0\" .. value\nend\nreturn value"
+  },
+  {
+    "id": 36,
+    "description": "Удали дубликаты из массива, оставь только уникальные элементы",
+    "tags": ["array", "unique", "duplicates", "remove", "distinct", "deduplicate"],
+    "context_json": {
+      "wf": { "vars": { "items": [1, 2, 3, 2, 4, 1, 5, 3] } }
+    },
+    "expected_code": "local items = wf.vars.items\nlocal seen = {}\nlocal result = _utils.array.new()\n\nfor _, v in ipairs(items) do\n\tif not seen[v] then\n\t\tseen[v] = true\n\t\ttable.insert(result, v)\n\tend\nend\n\nreturn result"
+  },
+  {
+    "id": 37,
+    "description": "Переверни массив в обратном порядке",
+    "tags": ["array", "reverse", "order", "algorithm"],
+    "context_json": {
+      "wf": { "vars": { "arr": [1, 2, 3, 4, 5] } }
+    },
+    "expected_code": "local arr = wf.vars.arr\nlocal result = _utils.array.new()\nfor i = #arr, 1, -1 do\n\ttable.insert(result, arr[i])\nend\nreturn result"
+  },
+  {
+    "id": 38,
+    "description": "Найди минимальное и максимальное значение в массиве чисел",
+    "tags": ["array", "min", "max", "number", "aggregate", "statistics"],
+    "context_json": {
+      "wf": { "vars": { "numbers": [15, 3, 42, 7, 28, 1] } }
+    },
+    "expected_code": "local nums = wf.vars.numbers\nlocal min_val = nums[1]\nlocal max_val = nums[1]\n\nfor i = 2, #nums do\n\tif nums[i] < min_val then\n\t\tmin_val = nums[i]\n\tend\n\tif nums[i] > max_val then\n\t\tmax_val = nums[i]\n\tend\nend\n\nreturn {min = min_val, max = max_val}"
+  },
+  {
+    "id": 39,
+    "description": "Вычисли среднее арифметическое массива чисел",
+    "tags": ["math", "average", "mean", "array", "aggregate", "statistics"],
+    "context_json": {
+      "wf": { "vars": { "values": [10, 20, 30, 40, 50] } }
+    },
+    "expected_code": "local values = wf.vars.values\nlocal sum = 0\nfor _, v in ipairs(values) do\n\tsum = sum + v\nend\nreturn sum / #values"
+  },
+  {
+    "id": 40,
+    "description": "Сгруппируй массив объектов по значению поля category",
+    "tags": ["array", "group", "groupby", "category", "table", "aggregate"],
+    "context_json": {
       "wf": {
         "vars": {
-          "arr1": ["a", "b", "c"],
-          "arr2": ["d", "e", "f"]
+          "products": [
+            {"name": "Apple", "category": "fruit"},
+            {"name": "Carrot", "category": "vegetable"},
+            {"name": "Banana", "category": "fruit"},
+            {"name": "Potato", "category": "vegetable"}
+          ]
         }
       }
     },
-    "expected_code": "local result = _utils.array.new()\nfor _, v in ipairs(wf.vars.arr1) do\n\ttable.insert(result, v)\nend\nfor _, v in ipairs(wf.vars.arr2) do\n\ttable.insert(result, v)\nend\nreturn result",
-    "expected_json_wrapper": null
+    "expected_code": "local products = wf.vars.products\nlocal groups = {}\n\nfor _, item in ipairs(products) do\n\tlocal key = item.category\n\tif not groups[key] then\n\t\tgroups[key] = _utils.array.new()\n\tend\n\ttable.insert(groups[key], item)\nend\n\nreturn groups"
+  },
+  {
+    "id": 41,
+    "description": "Преобразуй каждый элемент массива — извлеки только определённые поля (map/project)",
+    "tags": ["array", "map", "transform", "project", "select", "fields"],
+    "context_json": {
+      "wf": {
+        "vars": {
+          "users": [
+            {"id": 1, "name": "Alice", "email": "a@a.com", "age": 30},
+            {"id": 2, "name": "Bob", "email": "b@b.com", "age": 25}
+          ]
+        }
+      }
+    },
+    "expected_code": "local users = wf.vars.users\nlocal result = _utils.array.new()\n\nfor _, user in ipairs(users) do\n\ttable.insert(result, {\n\t\tname = user.name,\n\t\temail = user.email\n\t})\nend\n\nreturn result"
+  },
+  {
+    "id": 42,
+    "description": "Сделай глубокую копию таблицы (deep copy)",
+    "tags": ["table", "copy", "deep", "clone", "recursive"],
+    "context_json": {
+      "wf": { "vars": { "data": {"a": 1, "b": {"c": 2, "d": [3, 4]}} } }
+    },
+    "expected_code": "local function deepcopy(orig)\n\tif type(orig) ~= \"table\" then\n\t\treturn orig\n\tend\n\tlocal copy = {}\n\tfor k, v in pairs(orig) do\n\t\tcopy[k] = deepcopy(v)\n\tend\n\treturn copy\nend\n\nreturn deepcopy(wf.vars.data)"
+  },
+  {
+    "id": 43,
+    "description": "Преобразуй вложенный массив (двумерный) в плоский одномерный (flatten)",
+    "tags": ["array", "flatten", "nested", "recursive", "flat"],
+    "context_json": {
+      "wf": { "vars": { "nested": [[1, 2], [3, 4], [5, 6]] } }
+    },
+    "expected_code": "local nested = wf.vars.nested\nlocal result = _utils.array.new()\n\nfor _, inner in ipairs(nested) do\n\tif type(inner) == \"table\" then\n\t\tfor _, v in ipairs(inner) do\n\t\t\ttable.insert(result, v)\n\t\tend\n\telse\n\t\ttable.insert(result, inner)\n\tend\nend\n\nreturn result"
+  },
+  {
+    "id": 44,
+    "description": "Получи все ключи таблицы в виде массива",
+    "tags": ["table", "keys", "array", "pairs", "extract"],
+    "context_json": {
+      "wf": { "vars": { "data": {"name": "Alice", "age": 30, "city": "Moscow"} } }
+    },
+    "expected_code": "local data = wf.vars.data\nlocal keys = _utils.array.new()\n\nfor k, _ in pairs(data) do\n\ttable.insert(keys, k)\nend\n\nreturn keys"
+  },
+  {
+    "id": 45,
+    "description": "Получи все значения таблицы в виде массива",
+    "tags": ["table", "values", "array", "pairs", "extract"],
+    "context_json": {
+      "wf": { "vars": { "data": {"name": "Alice", "age": 30, "city": "Moscow"} } }
+    },
+    "expected_code": "local data = wf.vars.data\nlocal values = _utils.array.new()\n\nfor _, v in pairs(data) do\n\ttable.insert(values, v)\nend\n\nreturn values"
+  },
+  {
+    "id": 46,
+    "description": "Проверь содержит ли массив определённое значение",
+    "tags": ["array", "contains", "includes", "check", "find", "search"],
+    "context_json": {
+      "wf": { "vars": { "arr": ["apple", "banana", "cherry"], "value": "banana" } }
+    },
+    "expected_code": "local arr = wf.vars.arr\nlocal value = wf.vars.value\n\nfor _, v in ipairs(arr) do\n\tif v == value then\n\t\treturn true\n\tend\nend\n\nreturn false"
+  },
+  {
+    "id": 47,
+    "description": "Посчитай количество элементов в таблице (включая нечисловые ключи)",
+    "tags": ["table", "count", "size", "length", "pairs"],
+    "context_json": {
+      "wf": { "vars": { "data": {"a": 1, "b": 2, "c": 3} } }
+    },
+    "expected_code": "local data = wf.vars.data\nlocal count = 0\nfor _ in pairs(data) do\n\tcount = count + 1\nend\nreturn count"
+  },
+  {
+    "id": 48,
+    "description": "Разбей массив на группы по N элементов (chunk)",
+    "tags": ["array", "chunk", "split", "group", "batch", "partition"],
+    "context_json": {
+      "wf": { "vars": { "arr": [1, 2, 3, 4, 5, 6, 7], "size": 3 } }
+    },
+    "expected_code": "local arr = wf.vars.arr\nlocal size = wf.vars.size\nlocal result = _utils.array.new()\nlocal chunk = _utils.array.new()\n\nfor i, v in ipairs(arr) do\n\ttable.insert(chunk, v)\n\tif #chunk == size then\n\t\ttable.insert(result, chunk)\n\t\tchunk = _utils.array.new()\n\tend\nend\n\nif #chunk > 0 then\n\ttable.insert(result, chunk)\nend\n\nreturn result"
+  },
+  {
+    "id": 49,
+    "description": "Получи пагинированный срез массива — страница N размера M",
+    "tags": ["array", "pagination", "page", "slice", "offset", "limit"],
+    "context_json": {
+      "wf": { "vars": { "items": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "page": 2, "page_size": 3 } }
+    },
+    "expected_code": "local items = wf.vars.items\nlocal page = wf.vars.page\nlocal page_size = wf.vars.page_size\nlocal result = _utils.array.new()\n\nlocal start_idx = (page - 1) * page_size + 1\nlocal end_idx = math.min(start_idx + page_size - 1, #items)\n\nfor i = start_idx, end_idx do\n\ttable.insert(result, items[i])\nend\n\nreturn result"
+  },
+  {
+    "id": 50,
+    "description": "Отсортируй массив объектов по полю name в алфавитном порядке",
+    "tags": ["array", "sort", "table.sort", "alphabetical", "field", "objects"],
+    "context_json": {
+      "wf": {
+        "vars": {
+          "users": [
+            {"name": "Charlie", "age": 30},
+            {"name": "Alice", "age": 25},
+            {"name": "Bob", "age": 35}
+          ]
+        }
+      }
+    },
+    "expected_code": "local users = wf.vars.users\ntable.sort(users, function(a, b)\n\treturn a.name < b.name\nend)\nreturn users"
+  },
+  {
+    "id": 51,
+    "description": "Отсортируй массив объектов по числовому полю в порядке убывания",
+    "tags": ["array", "sort", "table.sort", "descending", "number", "field"],
+    "context_json": {
+      "wf": {
+        "vars": {
+          "products": [
+            {"name": "A", "price": 30},
+            {"name": "B", "price": 10},
+            {"name": "C", "price": 50}
+          ]
+        }
+      }
+    },
+    "expected_code": "local products = wf.vars.products\ntable.sort(products, function(a, b)\n\treturn a.price > b.price\nend)\nreturn products"
+  },
+  {
+    "id": 52,
+    "description": "Извлеки уникальные значения определённого поля из массива объектов",
+    "tags": ["array", "unique", "distinct", "field", "extract", "pluck"],
+    "context_json": {
+      "wf": {
+        "vars": {
+          "orders": [
+            {"id": 1, "status": "new"},
+            {"id": 2, "status": "done"},
+            {"id": 3, "status": "new"},
+            {"id": 4, "status": "pending"}
+          ]
+        }
+      }
+    },
+    "expected_code": "local orders = wf.vars.orders\nlocal seen = {}\nlocal result = _utils.array.new()\n\nfor _, order in ipairs(orders) do\n\tlocal val = order.status\n\tif not seen[val] then\n\t\tseen[val] = true\n\t\ttable.insert(result, val)\n\tend\nend\n\nreturn result"
+  },
+  {
+    "id": 53,
+    "description": "Объедини (merge) два объекта в один — второй перезаписывает поля первого",
+    "tags": ["table", "merge", "object", "combine", "override", "extend"],
+    "context_json": {
+      "wf": {
+        "vars": {
+          "defaults": {"color": "red", "size": "M", "count": 1},
+          "overrides": {"size": "L", "brand": "Nike"}
+        }
+      }
+    },
+    "expected_code": "local result = {}\nfor k, v in pairs(wf.vars.defaults) do\n\tresult[k] = v\nend\nfor k, v in pairs(wf.vars.overrides) do\n\tresult[k] = v\nend\nreturn result"
+  },
+  {
+    "id": 54,
+    "description": "Преобразуй массив объектов в CSV-строку с заголовками",
+    "tags": ["csv", "string", "format", "export", "table", "serialize"],
+    "context_json": {
+      "wf": {
+        "vars": {
+          "data": [
+            {"name": "Alice", "age": 30},
+            {"name": "Bob", "age": 25}
+          ],
+          "columns": ["name", "age"]
+        }
+      }
+    },
+    "expected_code": "local data = wf.vars.data\nlocal columns = wf.vars.columns\nlocal lines = _utils.array.new()\n\nlocal header = \"\"\nfor i, col in ipairs(columns) do\n\tif i > 1 then header = header .. \",\" end\n\theader = header .. col\nend\ntable.insert(lines, header)\n\nfor _, row in ipairs(data) do\n\tlocal line = \"\"\n\tfor i, col in ipairs(columns) do\n\t\tif i > 1 then line = line .. \",\" end\n\t\tline = line .. tostring(row[col] or \"\")\n\tend\n\ttable.insert(lines, line)\nend\n\nlocal result = \"\"\nfor i, line in ipairs(lines) do\n\tif i > 1 then result = result .. \"\\n\" end\n\tresult = result .. line\nend\n\nreturn result"
+  },
+  {
+    "id": 55,
+    "description": "Округли число до N знаков после запятой",
+    "tags": ["math", "round", "decimal", "precision", "number", "format"],
+    "context_json": {
+      "wf": { "vars": { "value": 3.14159, "decimals": 2 } }
+    },
+    "expected_code": "local value = wf.vars.value\nlocal decimals = wf.vars.decimals\nlocal mult = 10 ^ decimals\nreturn math.floor(value * mult + 0.5) / mult"
+  },
+  {
+    "id": 56,
+    "description": "Ограничь число в заданном диапазоне (clamp) — не меньше min, не больше max",
+    "tags": ["math", "clamp", "range", "min", "max", "number", "limit"],
+    "context_json": {
+      "wf": { "vars": { "value": 150, "min_val": 0, "max_val": 100 } }
+    },
+    "expected_code": "local value = wf.vars.value\nlocal min_val = wf.vars.min_val\nlocal max_val = wf.vars.max_val\nreturn math.max(min_val, math.min(max_val, value))"
+  },
+  {
+    "id": 57,
+    "description": "Проверь чётное число или нечётное",
+    "tags": ["math", "even", "odd", "check", "number", "parity"],
+    "context_json": {
+      "wf": { "vars": { "number": 7 } }
+    },
+    "expected_code": "local n = wf.vars.number\nif n % 2 == 0 then\n\treturn \"even\"\nelse\n\treturn \"odd\"\nend"
+  },
+  {
+    "id": 58,
+    "description": "Возведи число в степень",
+    "tags": ["math", "power", "exponent", "number"],
+    "context_json": {
+      "wf": { "vars": { "base": 2, "exp": 10 } }
+    },
+    "expected_code": "return wf.vars.base ^ wf.vars.exp"
+  },
+  {
+    "id": 59,
+    "description": "Преобразуй число в строку с разделителями тысяч (форматирование числа)",
+    "tags": ["number", "format", "thousands", "separator", "string", "money"],
+    "context_json": {
+      "wf": { "vars": { "amount": 1234567 } }
+    },
+    "expected_code": "local n = tostring(wf.vars.amount)\nlocal result = \"\"\nlocal count = 0\n\nfor i = #n, 1, -1 do\n\tcount = count + 1\n\tresult = string.sub(n, i, i) .. result\n\tif count % 3 == 0 and i > 1 then\n\t\tresult = \" \" .. result\n\tend\nend\n\nreturn result"
+  },
+  {
+    "id": 60,
+    "description": "Найди пересечение двух массивов — элементы, которые есть в обоих",
+    "tags": ["array", "intersection", "common", "set", "filter"],
+    "context_json": {
+      "wf": { "vars": { "arr1": [1, 2, 3, 4, 5], "arr2": [3, 4, 5, 6, 7] } }
+    },
+    "expected_code": "local set2 = {}\nfor _, v in ipairs(wf.vars.arr2) do\n\tset2[v] = true\nend\n\nlocal result = _utils.array.new()\nfor _, v in ipairs(wf.vars.arr1) do\n\tif set2[v] then\n\t\ttable.insert(result, v)\n\tend\nend\n\nreturn result"
+  },
+  {
+    "id": 61,
+    "description": "Найди разницу двух массивов — элементы из первого, которых нет во втором",
+    "tags": ["array", "difference", "subtract", "set", "filter", "exclude"],
+    "context_json": {
+      "wf": { "vars": { "arr1": [1, 2, 3, 4, 5], "arr2": [3, 4] } }
+    },
+    "expected_code": "local set2 = {}\nfor _, v in ipairs(wf.vars.arr2) do\n\tset2[v] = true\nend\n\nlocal result = _utils.array.new()\nfor _, v in ipairs(wf.vars.arr1) do\n\tif not set2[v] then\n\t\ttable.insert(result, v)\n\tend\nend\n\nreturn result"
+  },
+  {
+    "id": 62,
+    "description": "Создай новый массив, применив функцию к каждому элементу (map — удвоить каждое число)",
+    "tags": ["array", "map", "transform", "each", "multiply", "double"],
+    "context_json": {
+      "wf": { "vars": { "numbers": [1, 2, 3, 4, 5] } }
+    },
+    "expected_code": "local numbers = wf.vars.numbers\nlocal result = _utils.array.new()\n\nfor _, v in ipairs(numbers) do\n\ttable.insert(result, v * 2)\nend\n\nreturn result"
+  },
+  {
+    "id": 63,
+    "description": "Подсчитай количество элементов массива, удовлетворяющих условию (count where)",
+    "tags": ["array", "count", "filter", "condition", "where", "aggregate"],
+    "context_json": {
+      "wf": {
+        "vars": {
+          "orders": [
+            {"id": 1, "status": "done"},
+            {"id": 2, "status": "new"},
+            {"id": 3, "status": "done"},
+            {"id": 4, "status": "pending"}
+          ]
+        }
+      }
+    },
+    "expected_code": "local orders = wf.vars.orders\nlocal count = 0\n\nfor _, order in ipairs(orders) do\n\tif order.status == \"done\" then\n\t\tcount = count + 1\n\tend\nend\n\nreturn count"
+  },
+  {
+    "id": 64,
+    "description": "Собери строку из шаблона, подставив значения переменных (простой template)",
+    "tags": ["string", "template", "format", "interpolation", "substitute"],
+    "context_json": {
+      "wf": { "vars": { "name": "Alice", "age": 30, "city": "Moscow" } }
+    },
+    "expected_code": "local name = wf.vars.name\nlocal age = wf.vars.age\nlocal city = wf.vars.city\nreturn string.format(\"Name: %s, Age: %d, City: %s\", name, age, city)"
+  },
+  {
+    "id": 65,
+    "description": "Конвертируй строку JSON в таблицу Lua (простой парсинг JSON-значения)",
+    "tags": ["json", "parse", "decode", "string", "convert"],
+    "context_json": {
+      "wf": { "vars": { "jsonStr": "{\"name\":\"Alice\",\"age\":30}" } }
+    },
+    "expected_code": "local str = wf.vars.jsonStr\nlocal result = {}\n\nfor key, value in string.gmatch(str, '\"([^\"]+)\"%s*:%s*\"?([^,}\"]+)\"?') do\n\tlocal num = tonumber(value)\n\tif num then\n\t\tresult[key] = num\n\telse\n\t\tresult[key] = value\n\tend\nend\n\nreturn result"
+  },
+  {
+    "id": 66,
+    "description": "Верни первые N элементов массива (take/head)",
+    "tags": ["array", "take", "head", "first", "slice", "limit"],
+    "context_json": {
+      "wf": { "vars": { "arr": [10, 20, 30, 40, 50], "n": 3 } }
+    },
+    "expected_code": "local arr = wf.vars.arr\nlocal n = wf.vars.n\nlocal result = _utils.array.new()\n\nfor i = 1, math.min(n, #arr) do\n\ttable.insert(result, arr[i])\nend\n\nreturn result"
+  },
+  {
+    "id": 67,
+    "description": "Верни последние N элементов массива (tail/last)",
+    "tags": ["array", "tail", "last", "slice", "end"],
+    "context_json": {
+      "wf": { "vars": { "arr": [10, 20, 30, 40, 50], "n": 3 } }
+    },
+    "expected_code": "local arr = wf.vars.arr\nlocal n = wf.vars.n\nlocal result = _utils.array.new()\nlocal start = math.max(1, #arr - n + 1)\n\nfor i = start, #arr do\n\ttable.insert(result, arr[i])\nend\n\nreturn result"
+  },
+  {
+    "id": 68,
+    "description": "Проверь является ли строка палиндромом",
+    "tags": ["string", "palindrome", "check", "reverse", "algorithm"],
+    "context_json": {
+      "wf": { "vars": { "text": "racecar" } }
+    },
+    "expected_code": "local text = string.lower(wf.vars.text)\nreturn text == string.reverse(text)"
+  },
+  {
+    "id": 69,
+    "description": "Извлеки подстроку из строки по начальной и конечной позиции",
+    "tags": ["string", "substring", "sub", "extract", "slice"],
+    "context_json": {
+      "wf": { "vars": { "text": "Hello, World!", "start": 1, "length": 5 } }
+    },
+    "expected_code": "local text = wf.vars.text\nlocal start = wf.vars.start\nlocal length = wf.vars.length\nreturn string.sub(text, start, start + length - 1)"
+  },
+  {
+    "id": 70,
+    "description": "Конвертируй Unix timestamp обратно в строку даты ISO 8601 без os.date",
+    "tags": ["time", "unix", "timestamp", "ISO8601", "convert", "date", "format", "epoch"],
+    "context_json": {
+      "wf": { "vars": { "timestamp": 1697383800 } }
+    },
+    "expected_code": "local timestamp = wf.vars.timestamp\nlocal days_in_month = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}\n\nlocal function is_leap_year(year)\n\treturn (year % 4 == 0 and year % 100 ~= 0) or (year % 400 == 0)\nend\n\nlocal total_days = math.floor(timestamp / 86400)\nlocal remaining_seconds = timestamp % 86400\nlocal hour = math.floor(remaining_seconds / 3600)\nlocal min = math.floor((remaining_seconds % 3600) / 60)\nlocal sec = remaining_seconds % 60\n\nlocal year = 1970\nwhile true do\n\tlocal days_in_year = is_leap_year(year) and 366 or 365\n\tif total_days < days_in_year then\n\t\tbreak\n\tend\n\ttotal_days = total_days - days_in_year\n\tyear = year + 1\nend\n\nlocal month = 1\nwhile month <= 12 do\n\tlocal dim = days_in_month[month]\n\tif month == 2 and is_leap_year(year) then\n\t\tdim = 29\n\tend\n\tif total_days < dim then\n\t\tbreak\n\tend\n\ttotal_days = total_days - dim\n\tmonth = month + 1\nend\n\nlocal day = total_days + 1\n\nreturn string.format(\"%04d-%02d-%02dT%02d:%02d:%02dZ\", year, month, day, hour, min, sec)"
+  },
+  {
+    "id": 71,
+    "description": "Посчитай разницу в днях между двумя датами формата YYYY-MM-DD",
+    "tags": ["date", "difference", "days", "between", "parse", "time", "calendar"],
+    "context_json": {
+      "wf": { "vars": { "date1": "2023-10-01", "date2": "2023-10-15" } }
+    },
+    "expected_code": "local days_in_month = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}\n\nlocal function is_leap_year(year)\n\treturn (year % 4 == 0 and year % 100 ~= 0) or (year % 400 == 0)\nend\n\nlocal function days_since_epoch(date_str)\n\tlocal year, month, day = date_str:match(\"(%d+)-(%d+)-(%d+)\")\n\tyear = tonumber(year)\n\tmonth = tonumber(month)\n\tday = tonumber(day)\n\tlocal days = 0\n\tfor y = 1970, year - 1 do\n\t\tdays = days + (is_leap_year(y) and 366 or 365)\n\tend\n\tfor m = 1, month - 1 do\n\t\tdays = days + days_in_month[m]\n\t\tif m == 2 and is_leap_year(year) then\n\t\t\tdays = days + 1\n\t\tend\n\tend\n\tdays = days + day\n\treturn days\nend\n\nlocal d1 = days_since_epoch(wf.vars.date1)\nlocal d2 = days_since_epoch(wf.vars.date2)\nreturn math.abs(d2 - d1)"
+  },
+  {
+    "id": 72,
+    "description": "Создай массив чисел от start до stop с шагом step (range)",
+    "tags": ["array", "range", "sequence", "generate", "numbers", "step"],
+    "context_json": {
+      "wf": { "vars": { "start": 1, "stop": 10, "step": 2 } }
+    },
+    "expected_code": "local start = wf.vars.start\nlocal stop = wf.vars.stop\nlocal step = wf.vars.step\nlocal result = _utils.array.new()\n\nfor i = start, stop, step do\n\ttable.insert(result, i)\nend\n\nreturn result"
+  },
+  {
+    "id": 73,
+    "description": "Собери JSON-объект из массива пар ключ-значение",
+    "tags": ["table", "object", "build", "key", "value", "pairs", "construct"],
+    "context_json": {
+      "wf": {
+        "vars": {
+          "pairs_arr": [
+            {"key": "name", "value": "Alice"},
+            {"key": "age", "value": 30},
+            {"key": "city", "value": "Moscow"}
+          ]
+        }
+      }
+    },
+    "expected_code": "local pairs_arr = wf.vars.pairs_arr\nlocal result = {}\n\nfor _, pair in ipairs(pairs_arr) do\n\tresult[pair.key] = pair.value\nend\n\nreturn result"
+  },
+  {
+    "id": 74,
+    "description": "Рекурсивно обойди вложенную структуру и собери все значения с определённым ключом",
+    "tags": ["recursive", "traverse", "nested", "find", "collect", "deep", "search"],
+    "context_json": {
+      "wf": {
+        "vars": {
+          "data": {
+            "id": 1,
+            "children": [
+              {"id": 2, "children": [{"id": 4}]},
+              {"id": 3}
+            ]
+          },
+          "target_key": "id"
+        }
+      }
+    },
+    "expected_code": "local function collect_values(obj, key, result)\n\tif type(obj) ~= \"table\" then\n\t\treturn\n\tend\n\tif obj[key] ~= nil then\n\t\ttable.insert(result, obj[key])\n\tend\n\tfor _, v in pairs(obj) do\n\t\tif type(v) == \"table\" then\n\t\t\tcollect_values(v, key, result)\n\t\tend\n\tend\nend\n\nlocal result = _utils.array.new()\ncollect_values(wf.vars.data, wf.vars.target_key, result)\nreturn result"
+  },
+  {
+    "id": 75,
+    "description": "Конвертируй плоский объект с точечными ключами в вложенную структуру (unflatten)",
+    "tags": ["object", "unflatten", "nested", "dot", "notation", "expand"],
+    "context_json": {
+      "wf": {
+        "vars": {
+          "flat": {"user.name": "Alice", "user.age": 30, "user.address.city": "Moscow"}
+        }
+      }
+    },
+    "expected_code": "local flat = wf.vars.flat\nlocal result = {}\n\nfor path, value in pairs(flat) do\n\tlocal current = result\n\tlocal keys = _utils.array.new()\n\tfor part in string.gmatch(path, \"([^%.]+)\") do\n\t\ttable.insert(keys, part)\n\tend\n\tfor i = 1, #keys - 1 do\n\t\tlocal key = keys[i]\n\t\tif not current[key] then\n\t\t\tcurrent[key] = {}\n\t\tend\n\t\tcurrent = current[key]\n\tend\n\tcurrent[keys[#keys]] = value\nend\n\nreturn result"
+  },
+  {
+    "id": 76,
+    "description": "Напиши функцию для вычисления расстояния Левенштейна между двумя строками",
+    "tags": ["algorithm", "string", "levenshtein", "distance", "edit", "similarity"],
+    "context_json": {
+      "wf": { "vars": { "str1": "kitten", "str2": "sitting" } }
+    },
+    "expected_code": "local str1 = wf.vars.str1\nlocal str2 = wf.vars.str2\nlocal len1 = #str1\nlocal len2 = #str2\nlocal matrix = {}\n\nfor i = 0, len1 do\n\tmatrix[i] = {}\n\tmatrix[i][0] = i\nend\nfor j = 0, len2 do\n\tmatrix[0][j] = j\nend\n\nfor i = 1, len1 do\n\tfor j = 1, len2 do\n\t\tlocal cost = 0\n\t\tif string.sub(str1, i, i) ~= string.sub(str2, j, j) then\n\t\t\tcost = 1\n\t\tend\n\t\tmatrix[i][j] = math.min(\n\t\t\tmatrix[i - 1][j] + 1,\n\t\t\tmatrix[i][j - 1] + 1,\n\t\t\tmatrix[i - 1][j - 1] + cost\n\t\t)\n\tend\nend\n\nreturn matrix[len1][len2]"
+  },
+  {
+    "id": 77,
+    "description": "Реализуй стек (push, pop, peek) на таблице Lua",
+    "tags": ["algorithm", "stack", "data structure", "push", "pop", "table"],
+    "context_json": {
+      "wf": { "vars": { "operations": ["push:10", "push:20", "push:30", "pop", "peek"] } }
+    },
+    "expected_code": "local ops = wf.vars.operations\nlocal stack = {}\nlocal results = _utils.array.new()\n\nfor _, op in ipairs(ops) do\n\tif string.sub(op, 1, 4) == \"push\" then\n\t\tlocal val = string.sub(op, 6)\n\t\ttable.insert(stack, tonumber(val) or val)\n\telseif op == \"pop\" then\n\t\tif #stack > 0 then\n\t\t\tlocal val = stack[#stack]\n\t\t\ttable.remove(stack, #stack)\n\t\t\ttable.insert(results, val)\n\t\tend\n\telseif op == \"peek\" then\n\t\tif #stack > 0 then\n\t\t\ttable.insert(results, stack[#stack])\n\t\tend\n\tend\nend\n\nreturn results"
+  },
+  {
+    "id": 78,
+    "description": "Реализуй очередь (enqueue, dequeue) на таблице Lua",
+    "tags": ["algorithm", "queue", "data structure", "enqueue", "dequeue", "FIFO"],
+    "context_json": {
+      "wf": { "vars": { "operations": ["enqueue:A", "enqueue:B", "enqueue:C", "dequeue", "dequeue"] } }
+    },
+    "expected_code": "local ops = wf.vars.operations\nlocal queue = {}\nlocal results = _utils.array.new()\n\nfor _, op in ipairs(ops) do\n\tif string.sub(op, 1, 7) == \"enqueue\" then\n\t\tlocal val = string.sub(op, 9)\n\t\ttable.insert(queue, val)\n\telseif op == \"dequeue\" then\n\t\tif #queue > 0 then\n\t\t\ttable.insert(results, queue[1])\n\t\t\ttable.remove(queue, 1)\n\t\tend\n\tend\nend\n\nreturn results"
+  },
+  {
+    "id": 79,
+    "description": "Реализуй сортировку вставками массива чисел",
+    "tags": ["algorithm", "sort", "insertion", "array", "numbers"],
+    "context_json": {
+      "wf": { "vars": { "arr": [12, 11, 13, 5, 6] } }
+    },
+    "expected_code": "local arr = wf.vars.arr\n\nfor i = 2, #arr do\n\tlocal key = arr[i]\n\tlocal j = i - 1\n\twhile j > 0 and arr[j] > key do\n\t\tarr[j + 1] = arr[j]\n\t\tj = j - 1\n\tend\n\tarr[j + 1] = key\nend\n\nreturn arr"
+  },
+  {
+    "id": 80,
+    "description": "Реализуй сортировку выбором массива чисел",
+    "tags": ["algorithm", "sort", "selection", "array", "numbers"],
+    "context_json": {
+      "wf": { "vars": { "arr": [29, 10, 14, 37, 13] } }
+    },
+    "expected_code": "local arr = wf.vars.arr\nlocal n = #arr\n\nfor i = 1, n - 1 do\n\tlocal min_idx = i\n\tfor j = i + 1, n do\n\t\tif arr[j] < arr[min_idx] then\n\t\t\tmin_idx = j\n\t\tend\n\tend\n\tarr[i], arr[min_idx] = arr[min_idx], arr[i]\nend\n\nreturn arr"
+  },
+  {
+    "id": 81,
+    "description": "Переведи строку из camelCase в snake_case",
+    "tags": ["string", "case", "convert", "camelCase", "snake_case", "format"],
+    "context_json": {
+      "wf": { "vars": { "text": "myVariableName" } }
+    },
+    "expected_code": "local text = wf.vars.text\nlocal result = \"\"\n\nfor i = 1, #text do\n\tlocal ch = string.sub(text, i, i)\n\tif ch >= \"A\" and ch <= \"Z\" then\n\t\tif i > 1 then\n\t\t\tresult = result .. \"_\"\n\t\tend\n\t\tresult = result .. string.lower(ch)\n\telse\n\t\tresult = result .. ch\n\tend\nend\n\nreturn result"
+  },
+  {
+    "id": 82,
+    "description": "Переведи строку из snake_case в camelCase",
+    "tags": ["string", "case", "convert", "snake_case", "camelCase", "format"],
+    "context_json": {
+      "wf": { "vars": { "text": "my_variable_name" } }
+    },
+    "expected_code": "local text = wf.vars.text\nlocal result = \"\"\nlocal capitalize_next = false\n\nfor i = 1, #text do\n\tlocal ch = string.sub(text, i, i)\n\tif ch == \"_\" then\n\t\tcapitalize_next = true\n\telseif capitalize_next then\n\t\tresult = result .. string.upper(ch)\n\t\tcapitalize_next = false\n\telse\n\t\tresult = result .. ch\n\tend\nend\n\nreturn result"
+  },
+  {
+    "id": 83,
+    "description": "Найди первый и последний индекс элемента в массиве",
+    "tags": ["array", "find", "index", "first", "last", "search"],
+    "context_json": {
+      "wf": { "vars": { "arr": [1, 3, 5, 3, 7, 3, 9], "target": 3 } }
+    },
+    "expected_code": "local arr = wf.vars.arr\nlocal target = wf.vars.target\nlocal first_idx = nil\nlocal last_idx = nil\n\nfor i, v in ipairs(arr) do\n\tif v == target then\n\t\tif not first_idx then\n\t\t\tfirst_idx = i\n\t\tend\n\t\tlast_idx = i\n\tend\nend\n\nreturn {first = first_idx, last = last_idx}"
+  },
+  {
+    "id": 84,
+    "description": "Валидируй дату в формате YYYY-MM-DD (проверь что она корректна)",
+    "tags": ["date", "validate", "check", "format", "parse", "calendar"],
+    "context_json": {
+      "wf": { "vars": { "date": "2023-02-29" } }
+    },
+    "expected_code": "local date_str = wf.vars.date\nlocal year, month, day = date_str:match(\"^(%d%d%d%d)-(%d%d)-(%d%d)$\")\n\nif not year then\n\treturn false\nend\n\nyear = tonumber(year)\nmonth = tonumber(month)\nday = tonumber(day)\n\nif month < 1 or month > 12 then\n\treturn false\nend\n\nlocal days_in_month = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}\nlocal function is_leap_year(y)\n\treturn (y % 4 == 0 and y % 100 ~= 0) or (y % 400 == 0)\nend\n\nif month == 2 and is_leap_year(year) then\n\tdays_in_month[2] = 29\nend\n\nif day < 1 or day > days_in_month[month] then\n\treturn false\nend\n\nreturn true"
+  },
+  {
+    "id": 85,
+    "description": "Маскируй персональные данные — замени символы в email, оставив первые 2 и последние 2 символа до @",
+    "tags": ["string", "mask", "privacy", "email", "personal", "data", "gdpr"],
+    "context_json": {
+      "wf": { "vars": { "email": "john.doe@example.com" } }
+    },
+    "expected_code": "local email = wf.vars.email\nlocal at_pos = string.find(email, \"@\")\n\nif not at_pos or at_pos <= 4 then\n\treturn email\nend\n\nlocal name_part = string.sub(email, 1, at_pos - 1)\nlocal domain_part = string.sub(email, at_pos)\nlocal masked = string.sub(name_part, 1, 2)\n\nfor i = 3, #name_part - 2 do\n\tmasked = masked .. \"*\"\nend\n\nmasked = masked .. string.sub(name_part, -2)\nreturn masked .. domain_part"
+  },
+  {
+    "id": 86,
+    "description": "Конвертируй сумму в копейках в форматированную строку рублей с копейками",
+    "tags": ["number", "format", "money", "currency", "rubles", "kopeck", "price"],
+    "context_json": {
+      "wf": { "vars": { "kopecks": 123456 } }
+    },
+    "expected_code": "local kopecks = wf.vars.kopecks\nlocal rubles = math.floor(kopecks / 100)\nlocal remaining = kopecks % 100\nreturn string.format(\"%d.%02d руб.\", rubles, remaining)"
+  },
+  {
+    "id": 87,
+    "description": "Извлеки домен из URL-адреса",
+    "tags": ["string", "url", "domain", "extract", "parse", "regex"],
+    "context_json": {
+      "wf": { "vars": { "url": "https://www.example.com/path/page?query=1" } }
+    },
+    "expected_code": "local url = wf.vars.url\nlocal domain = string.match(url, \"^https?://([^/]+)\")\nreturn domain"
+  },
+  {
+    "id": 88,
+    "description": "Извлеки расширение файла из имени файла",
+    "tags": ["string", "file", "extension", "extract", "parse"],
+    "context_json": {
+      "wf": { "vars": { "filename": "document.report.pdf" } }
+    },
+    "expected_code": "local filename = wf.vars.filename\nlocal ext = string.match(filename, \"%.([^%.]+)$\")\nreturn ext"
+  },
+  {
+    "id": 89,
+    "description": "Проверь что строка содержит только цифры",
+    "tags": ["string", "validate", "digits", "number", "check", "pattern"],
+    "context_json": {
+      "wf": { "vars": { "text": "123456" } }
+    },
+    "expected_code": "local text = wf.vars.text\nif string.match(text, \"^%d+$\") then\n\treturn true\nelse\n\treturn false\nend"
+  },
+  {
+    "id": 90,
+    "description": "Создай маппинг из двух массивов — один массив ключей, другой массив значений (zip to object)",
+    "tags": ["array", "zip", "map", "keys", "values", "combine", "object"],
+    "context_json": {
+      "wf": { "vars": { "keys": ["name", "age", "city"], "values": ["Alice", 30, "Moscow"] } }
+    },
+    "expected_code": "local keys = wf.vars.keys\nlocal values = wf.vars.values\nlocal result = {}\n\nfor i = 1, math.min(#keys, #values) do\n\tresult[keys[i]] = values[i]\nend\n\nreturn result"
+  },
+  {
+    "id": 91,
+    "description": "Переставь ключи и значения местами в таблице (invert)",
+    "tags": ["table", "invert", "swap", "keys", "values", "reverse"],
+    "context_json": {
+      "wf": { "vars": { "data": {"a": 1, "b": 2, "c": 3} } }
+    },
+    "expected_code": "local data = wf.vars.data\nlocal result = {}\n\nfor k, v in pairs(data) do\n\tresult[tostring(v)] = k\nend\n\nreturn result"
+  },
+  {
+    "id": 92,
+    "description": "Проверь что все элементы массива удовлетворяют условию (every/all — все числа положительные)",
+    "tags": ["array", "every", "all", "check", "condition", "validate"],
+    "context_json": {
+      "wf": { "vars": { "numbers": [1, 5, 3, 8, 2] } }
+    },
+    "expected_code": "local numbers = wf.vars.numbers\n\nfor _, v in ipairs(numbers) do\n\tif v <= 0 then\n\t\treturn false\n\tend\nend\n\nreturn true"
+  },
+  {
+    "id": 93,
+    "description": "Проверь что хотя бы один элемент массива удовлетворяет условию (some/any)",
+    "tags": ["array", "some", "any", "check", "condition", "exists"],
+    "context_json": {
+      "wf": {
+        "vars": {
+          "items": [
+            {"name": "A", "active": false},
+            {"name": "B", "active": true},
+            {"name": "C", "active": false}
+          ]
+        }
+      }
+    },
+    "expected_code": "local items = wf.vars.items\n\nfor _, item in ipairs(items) do\n\tif item.active == true then\n\t\treturn true\n\tend\nend\n\nreturn false"
+  },
+  {
+    "id": 94,
+    "description": "Преобразуй массив строк в одну строку, каждая на новой строке с номером",
+    "tags": ["string", "array", "number", "format", "lines", "enumerate"],
+    "context_json": {
+      "wf": { "vars": { "lines": ["first", "second", "third"] } }
+    },
+    "expected_code": "local lines = wf.vars.lines\nlocal result = \"\"\n\nfor i, line in ipairs(lines) do\n\tif i > 1 then\n\t\tresult = result .. \"\\n\"\n\tend\n\tresult = result .. tostring(i) .. \". \" .. line\nend\n\nreturn result"
+  },
+  {
+    "id": 95,
+    "description": "Вычисли хеш строки (простой числовой хеш для нужд кеширования)",
+    "tags": ["string", "hash", "algorithm", "number", "djb2"],
+    "context_json": {
+      "wf": { "vars": { "text": "hello world" } }
+    },
+    "expected_code": "local text = wf.vars.text\nlocal hash = 5381\n\nfor i = 1, #text do\n\thash = ((hash * 33) + string.byte(text, i)) % 2147483647\nend\n\nreturn hash"
+  },
+  {
+    "id": 96,
+    "description": "Сконвертируй массив объектов в lookup-таблицу, где ключ — одно поле, значение — другое поле",
+    "tags": ["array", "lookup", "table", "map", "key", "value", "index"],
+    "context_json": {
+      "wf": {
+        "vars": {
+          "items": [
+            {"code": "RU", "name": "Russia"},
+            {"code": "US", "name": "USA"},
+            {"code": "DE", "name": "Germany"}
+          ]
+        }
+      }
+    },
+    "expected_code": "local items = wf.vars.items\nlocal lookup = {}\n\nfor _, item in ipairs(items) do\n\tlookup[item.code] = item.name\nend\n\nreturn lookup"
+  },
+  {
+    "id": 97,
+    "description": "Сделай reduce массива — собери из массива чисел одно значение (произведение всех элементов)",
+    "tags": ["array", "reduce", "fold", "aggregate", "product", "multiply"],
+    "context_json": {
+      "wf": { "vars": { "numbers": [2, 3, 4, 5] } }
+    },
+    "expected_code": "local numbers = wf.vars.numbers\nlocal result = 1\n\nfor _, v in ipairs(numbers) do\n\tresult = result * v\nend\n\nreturn result"
+  },
+  {
+    "id": 98,
+    "description": "Конвертируй булево значение в строку Да/Нет на русском языке",
+    "tags": ["boolean", "convert", "string", "russian", "format", "localize"],
+    "context_json": {
+      "wf": { "vars": { "flag": true } }
+    },
+    "expected_code": "if wf.vars.flag then\n\treturn \"Да\"\nelse\n\treturn \"Нет\"\nend"
+  },
+  {
+    "id": 99,
+    "description": "Безопасно получи значение из глубоко вложенной структуры без ошибки если путь не существует",
+    "tags": ["table", "safe", "access", "nested", "nil", "optional", "chaining", "deep"],
+    "context_json": {
+      "wf": {
+        "vars": {
+          "data": {"level1": {"level2": {"value": 42}}}
+        }
+      }
+    },
+    "expected_code": "local function safe_get(tbl, ...)\n\tlocal current = tbl\n\tfor _, key in ipairs({...}) do\n\t\tif type(current) ~= \"table\" then\n\t\t\treturn nil\n\t\tend\n\t\tcurrent = current[key]\n\tend\n\treturn current\nend\n\nreturn safe_get(wf.vars.data, \"level1\", \"level2\", \"value\")"
+  },
+  {
+    "id": 100,
+    "description": "Установи значение по умолчанию для полей объекта, если они nil или пустые",
+    "tags": ["table", "default", "fallback", "nil", "empty", "coalesce"],
+    "context_json": {
+      "wf": {
+        "vars": {
+          "config": {"name": "test", "timeout": null, "retries": ""},
+          "defaults": {"name": "default", "timeout": 30, "retries": 3, "debug": false}
+        }
+      }
+    },
+    "expected_code": "local config = wf.vars.config\nlocal defaults = wf.vars.defaults\nlocal result = {}\n\nfor k, v in pairs(defaults) do\n\tresult[k] = v\nend\n\nfor k, v in pairs(config) do\n\tif v ~= nil and v ~= \"\" then\n\t\tresult[k] = v\n\tend\nend\n\nreturn result"
+  },
+  {
+    "id": 101,
+    "description": "Удали (remove) указанные ключи из каждого объекта в массиве. Например, удали ключи status и internal_code, оставив остальные поля нетронутыми",
+    "tags": ["remove", "delete", "keys", "clean", "object", "array", "pairs", "nil"],
+    "context_json": {
+      "wf": {
+        "vars": {
+          "entries": [
+            {"name": "A", "status": "draft", "internal_code": "X1", "price": 10},
+            {"name": "B", "status": "active", "internal_code": "X2", "price": 20}
+          ]
+        }
+      }
+    },
+    "expected_code": "local entries = wf.vars.entries\nfor _, entry in ipairs(entries) do\n\tentry.status = nil\n\tentry.internal_code = nil\nend\nreturn entries"
+  },
+  {
+    "id": 102,
+    "description": "Удали определённые поля из объектов массива — установи их в nil, чтобы они исчезли. Это УДАЛЕНИЕ полей, а НЕ сохранение",
+    "tags": ["remove", "delete", "field", "nil", "clean", "object", "array"],
+    "context_json": {
+      "wf": {
+        "vars": {
+          "records": [
+            {"name": "Alice", "password": "secret", "age": 30},
+            {"name": "Bob", "password": "hidden", "age": 25}
+          ]
+        }
+      }
+    },
+    "expected_code": "local records = wf.vars.records\nfor _, record in ipairs(records) do\n\trecord.password = nil\nend\nreturn records"
   }
 ]
