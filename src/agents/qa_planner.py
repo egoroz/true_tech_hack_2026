@@ -1,6 +1,8 @@
 import logging
 from typing import Any, Callable, Awaitable
 from src.utils.json_parser import parse_llm_json
+from src.utils.context_limit import trim
+from src.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +25,6 @@ OUTPUT FORMAT (strict JSON, nothing else):
 }
 """
 
-MAX_TASK_LENGTH = 3000
 
 def parse_qa_response(raw: str) -> dict[str, Any] | None:
     return parse_llm_json(raw, required_key="input_mock")
@@ -36,9 +37,9 @@ async def run_qa_planner(
     if not technical_task or not technical_task.strip():
         return None, None
 
-    prompt = f"TECHNICAL TASK:\n{technical_task[:MAX_TASK_LENGTH]}\n\n"
+    prompt = f"TECHNICAL TASK:\n{trim(technical_task, settings.max_user_prompt_chars)}\n\n"
     if rag_context:
-        prompt += f"REFERENCE CONTEXT:\n{rag_context}\n"
+        prompt += f"REFERENCE CONTEXT:\n{trim(rag_context, settings.max_rag_context_chars)}\n"
 
     raw_response = await llm_call(QA_PLANNER_SYSTEM_PROMPT, prompt)
     result = parse_qa_response(raw_response)

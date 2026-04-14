@@ -1,0 +1,56 @@
+@startuml C4_Component
+!include <C4/C4_Component>
+
+title LocalScript — Component Diagram (Level 3: Backend API)
+
+Person(user, "User", "")
+
+Container_Ext(ollama, "Ollama LLM", "qwen2.5-coder:7b\n:11434")
+
+Container_Boundary(api, "Backend API (FastAPI :8080)") {
+
+    Component(router, "API Router", "FastAPI", "POST /generate\nGET /health, /docs")
+
+    Component(sessions, "Session Store", "FIFO queue,\n10 sessions max", "Last 5 turns per session,\noldest dropped")
+
+    Component(analyst, "Analyst Agent", "LLM + 2 retries", "Clarify or produce\ntechnical task. On parse\nfail: pass prompt as-is")
+
+    Component(rag, "RAG Retriever", "BM25Okapi", "102 examples + Lua docs.\nCPU-only, ~10ms")
+
+    Component(qa, "QA Planner Agent", "LLM", "Generate mock wf.vars\n+ expected output")
+
+    Component(coder, "Coder Agent", "LLM", "Generate Lua 5.5.\nReceives previous code\n+ errors on retry")
+
+    Component(reviewer, "Reviewer", "Deterministic", "3 retries (security/syntax/runtime),\n3 retries (output mismatch).\nReturns best-effort if all fail")
+
+    Component(security, "Security Linter", "25 regex", "Block os.*, io.*,\nrequire, debug, _G")
+
+    Component(syntax, "Syntax Checker", "luacheck CLI", "Lua 5.5 syntax,\nundeclared globals")
+
+    Component(sandbox, "Sandbox", "Lupa (Lua 5.5)", "Execute with\nmock wf.vars,\n10s timeout")
+}
+
+Rel(user, router, "POST /generate\n{prompt, [session_id, context]}", "HTTP/JSON")
+Rel(router, sessions, "Get/append turn")
+
+Rel(router, analyst, "1. Run pipeline\n(via LangGraph)")
+Rel(analyst, ollama, "LLM call", "HTTP")
+Rel_Back(analyst, router, "clarification → END", "")
+
+Rel(analyst, rag, "2. Task ready")
+Rel(rag, qa, "3. RAG context")
+Rel(qa, ollama, "LLM call", "HTTP")
+Rel(qa, coder, "4. Test data")
+
+Rel(coder, ollama, "LLM call", "HTTP")
+Rel(coder, reviewer, "5. Generated code\n(+ previous code on retry)")
+
+Rel(reviewer, security, "5a. Security check")
+Rel(reviewer, syntax, "5b. Syntax check")
+Rel(reviewer, sandbox, "5c. Sandbox exec")
+
+Rel_Back(reviewer, coder, "RETRY (errors + prev code)", "")
+Rel(reviewer, router, "SUCCESS / BEST_EFFORT → final code")
+
+SHOW_LEGEND()
+@enduml

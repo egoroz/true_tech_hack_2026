@@ -1,0 +1,248 @@
+[
+  {
+    "topic": "string.sub",
+    "signature": "string.sub(s, i [, j])",
+    "description": "Returns the substring of s that starts at i and continues until j (1-based, inclusive). Negative indices count from the end.",
+    "example": "string.sub(\"hello\", 2, 4)  -- \"ell\"\nstring.sub(\"hello\", -2)    -- \"lo\""
+  },
+  {
+    "topic": "string.find",
+    "signature": "string.find(s, pattern [, init [, plain]])",
+    "description": "Looks for the first match of pattern in s. Returns start and end indices, or nil if not found. Set plain=true for literal (non-pattern) search.",
+    "example": "string.find(\"hello\", \"ll\")          -- 3, 4\nstring.find(\"a.b\", \".\", 1, true)   -- 2, 2"
+  },
+  {
+    "topic": "string.match",
+    "signature": "string.match(s, pattern [, init])",
+    "description": "Looks for the first match of pattern in s. Returns the captures (or whole match if no captures), or nil.",
+    "example": "string.match(\"hello 123\", \"%d+\")            -- \"123\"\nstring.match(\"key=value\", \"(%w+)=(%w+)\")    -- \"key\", \"value\""
+  },
+  {
+    "topic": "string.gmatch",
+    "signature": "string.gmatch(s, pattern)",
+    "description": "Returns an iterator that yields successive matches of pattern in s. Useful for splitting by delimiter.",
+    "example": "for word in string.gmatch(\"one two three\", \"%w+\") do print(word) end\n-- splits CSV: for v in string.gmatch(s, \"[^,]+\") do ... end"
+  },
+  {
+    "topic": "string.gsub",
+    "signature": "string.gsub(s, pattern, repl [, n])",
+    "description": "Replaces all (or up to n) occurrences of pattern in s with repl. Returns new string and number of replacements.",
+    "example": "string.gsub(\"hello world\", \"o\", \"0\")     -- \"hell0 w0rld\", 2\nstring.gsub(s, \"^%s+\", \"\")              -- left-trim"
+  },
+  {
+    "topic": "string.format",
+    "signature": "string.format(fmt, ...)",
+    "description": "Returns a formatted string. Supports %d, %s, %f, %x, %.2f, %05d etc. Like C printf.",
+    "example": "string.format(\"%05d\", 42)              -- \"00042\"\nstring.format(\"%s=%d\", \"x\", 10)        -- \"x=10\"\nstring.format(\"%.2f\", 3.14159)         -- \"3.14\""
+  },
+  {
+    "topic": "string.len / # operator",
+    "signature": "string.len(s)  -- or  #s",
+    "description": "Returns the byte length of string s.",
+    "example": "#\"hello\"          -- 5\nstring.len(\"hi\")  -- 2"
+  },
+  {
+    "topic": "string.rep",
+    "signature": "string.rep(s, n [, sep])",
+    "description": "Returns s repeated n times, optionally separated by sep.",
+    "example": "string.rep(\"ab\", 3)         -- \"ababab\"\nstring.rep(\"x\", 3, \",\")     -- \"x,x,x\""
+  },
+  {
+    "topic": "string.reverse",
+    "signature": "string.reverse(s)",
+    "description": "Returns s with bytes in reverse order. NOTE: this works on a STRING, not a table — there is no table.reverse in Lua.",
+    "example": "string.reverse(\"abc\")  -- \"cba\""
+  },
+  {
+    "topic": "string.upper / string.lower",
+    "signature": "string.upper(s) / string.lower(s)",
+    "description": "Returns s converted to uppercase / lowercase (ASCII).",
+    "example": "string.upper(\"abc\")  -- \"ABC\"\nstring.lower(\"ABC\")  -- \"abc\""
+  },
+  {
+    "topic": "string.byte / string.char",
+    "signature": "string.byte(s [, i]) / string.char(...)",
+    "description": "byte: returns numeric code of i-th character. char: builds a string from numeric codes.",
+    "example": "string.byte(\"A\")       -- 65\nstring.char(72, 105)   -- \"Hi\""
+  },
+  {
+    "topic": "Lua patterns (regex-like)",
+    "signature": "% character classes",
+    "description": "Lua uses its own pattern syntax (NOT POSIX regex). %d=digit, %a=letter, %w=alphanum, %s=whitespace, %p=punct, %u=uppercase, %l=lowercase. Use uppercase to negate (%D=non-digit). + = 1 or more, * = 0 or more, - = lazy, ? = optional. ^ anchors start, $ anchors end. () captures. % escapes magic chars.",
+    "example": "string.match(\"abc123\", \"(%a+)(%d+)\")  -- \"abc\", \"123\"\nstring.match(\"  hi  \", \"^%s*(.-)%s*$\")  -- \"hi\" (trim)"
+  },
+  {
+    "topic": "math.floor / math.ceil",
+    "signature": "math.floor(x) / math.ceil(x)",
+    "description": "Returns the largest integer ≤ x / smallest integer ≥ x.",
+    "example": "math.floor(3.7)  -- 3\nmath.ceil(3.2)   -- 4"
+  },
+  {
+    "topic": "math.abs / math.max / math.min",
+    "signature": "math.abs(x), math.max(...), math.min(...)",
+    "description": "Absolute value, maximum or minimum of arguments.",
+    "example": "math.abs(-5)         -- 5\nmath.max(1, 9, 4)    -- 9\nmath.min(1, 9, 4)    -- 1"
+  },
+  {
+    "topic": "math.sqrt / math.fmod",
+    "signature": "math.sqrt(x), math.fmod(a, b)",
+    "description": "Square root; floating-point remainder of a/b (sign follows a).",
+    "example": "math.sqrt(16)       -- 4.0\nmath.fmod(7.5, 2)   -- 1.5"
+  },
+  {
+    "topic": "math.huge / math.pi",
+    "signature": "math.huge, math.pi",
+    "description": "math.huge is +infinity (a float). math.pi is π.",
+    "example": "local best = math.huge\nfor _, v in ipairs(arr) do if v < best then best = v end end"
+  },
+  {
+    "topic": "table.insert",
+    "signature": "table.insert(t, [pos,] value)",
+    "description": "Inserts value at position pos (default: end). Use this to APPEND to arrays — there is NO arr:append() in Lua.",
+    "example": "table.insert(arr, x)        -- append\ntable.insert(arr, 1, x)     -- prepend"
+  },
+  {
+    "topic": "table.remove",
+    "signature": "table.remove(t [, pos])",
+    "description": "Removes and returns the element at pos (default: last).",
+    "example": "table.remove(arr)        -- pop last\ntable.remove(arr, 1)     -- shift first"
+  },
+  {
+    "topic": "table.sort",
+    "signature": "table.sort(t [, comp])",
+    "description": "Sorts t in-place. Default ascending. Pass a comparator function(a,b) returning true if a should come before b.",
+    "example": "table.sort(nums)                                            -- ascending\ntable.sort(nums, function(a,b) return a > b end)            -- descending\ntable.sort(items, function(a,b) return a.name < b.name end) -- by field"
+  },
+  {
+    "topic": "table.concat",
+    "signature": "table.concat(t [, sep [, i [, j]]])",
+    "description": "Joins string/number elements of t with sep (default empty). Use this instead of concatenating in a loop — it's much faster.",
+    "example": "table.concat({\"a\",\"b\",\"c\"}, \",\")  -- \"a,b,c\""
+  },
+  {
+    "topic": "ipairs vs pairs",
+    "signature": "for k,v in ipairs(t) do ... / for k,v in pairs(t) do ...",
+    "description": "ipairs iterates ARRAY part 1..#t in order. pairs iterates ALL keys (array+hash) in arbitrary order. Use ipairs for arrays, pairs for hashmaps/dicts.",
+    "example": "for i, v in ipairs({\"a\",\"b\"}) do print(i,v) end          -- 1 a, 2 b\nfor k, v in pairs({x=1, y=2}) do print(k,v) end           -- x 1, y 2"
+  },
+  {
+    "topic": "tonumber / tostring",
+    "signature": "tonumber(s [, base]) / tostring(v)",
+    "description": "tonumber converts a string to a number (or nil if invalid). tostring converts any value to string.",
+    "example": "tonumber(\"42\")      -- 42\ntonumber(\"abc\")     -- nil  (use 'or 0' as fallback)\ntonumber(\"ff\", 16)  -- 255\ntostring(3.14)      -- \"3.14\""
+  },
+  {
+    "topic": "type",
+    "signature": "type(v)",
+    "description": "Returns the type of v as a string: \"nil\", \"boolean\", \"number\", \"string\", \"table\", \"function\".",
+    "example": "type(42)        -- \"number\"\ntype(\"x\")       -- \"string\"\ntype({1,2})     -- \"table\""
+  },
+  {
+    "topic": "pcall / error",
+    "signature": "pcall(f, ...) / error(msg)",
+    "description": "pcall runs f safely and returns (true, results) or (false, error_msg). error raises an error.",
+    "example": "local ok, err = pcall(function() error(\"oops\") end)\n-- ok=false, err=\"oops\""
+  },
+  {
+    "topic": "Length operator #",
+    "signature": "#t  /  #s",
+    "description": "On a string returns its byte length. On an array (sequence with no nil holes) returns its length. UNDEFINED behaviour on tables with hash keys.",
+    "example": "#\"abc\"     -- 3\n#{10,20,30} -- 3"
+  },
+  {
+    "topic": "Multiple assignment / swap",
+    "signature": "a, b = b, a",
+    "description": "Lua evaluates the right side fully before assigning. Used for swap and tuple-style returns.",
+    "example": "a, b = 1, 2\na, b = b, a   -- swap"
+  },
+  {
+    "topic": "if / elseif / else / then / end",
+    "signature": "if cond then ... [elseif cond then ...] [else ...] end",
+    "description": "Conditional. Only nil and false are falsy — 0 and \"\" are TRUTHY.",
+    "example": "if x > 0 then return \"pos\"\nelseif x < 0 then return \"neg\"\nelse return \"zero\" end"
+  },
+  {
+    "topic": "for loops",
+    "signature": "for i=start,stop[,step] do .. end  /  for k,v in iter do .. end",
+    "description": "Numeric form: i runs from start to stop with optional step. Generic form: uses an iterator (ipairs/pairs/gmatch).",
+    "example": "for i = 1, 10 do ... end\nfor i = 10, 1, -1 do ... end          -- countdown\nfor _, v in ipairs(arr) do ... end"
+  },
+  {
+    "topic": "while / repeat",
+    "signature": "while cond do ... end  /  repeat ... until cond",
+    "description": "while checks before, repeat checks after (always runs at least once). Use 'break' to exit early.",
+    "example": "while i < 10 do i = i + 1 end\nrepeat i = i + 1 until i >= 10"
+  },
+  {
+    "topic": "Functions",
+    "signature": "function name(args) ... return v end  /  local f = function(...) ... end",
+    "description": "Functions are first-class values. Use 'local function' for locals (preferred). Multiple return values supported.",
+    "example": "local function add(a, b) return a + b end\nlocal min, max = function(t)\n  local lo, hi = t[1], t[1]\n  for _,v in ipairs(t) do if v<lo then lo=v end; if v>hi then hi=v end end\n  return lo, hi\nend"
+  },
+  {
+    "topic": "Tables (arrays AND hashmaps)",
+    "signature": "{key = val, ...}  /  {1, 2, 3}  /  t[k] / t.k",
+    "description": "Tables are the only data structure. Array literal: {1,2,3}. Hashmap literal: {name=\"x\", age=10}. Mixed allowed. Access: t[k] or t.key for string keys.",
+    "example": "local arr = {10, 20, 30}\nlocal obj = {name=\"Alice\", age=30}\nobj.email = \"a@a.com\"\nobj[\"phone\"] = \"+7\""
+  },
+  {
+    "topic": "nil / removing keys",
+    "signature": "t.key = nil  /  t[i] = nil",
+    "description": "Setting a key to nil REMOVES it from the table. Useful for deleting fields.",
+    "example": "obj.password = nil  -- delete field\nfor _,o in ipairs(arr) do o.id = nil end"
+  },
+  {
+    "topic": "String concatenation ..",
+    "signature": "a .. b",
+    "description": "The '..' operator concatenates strings (or numbers, auto-converted). For many concatenations in a loop, prefer table.concat — much faster.",
+    "example": "local s = \"hello\" .. \" \" .. \"world\"\n-- avoid: for ... do s = s .. v end (O(n^2))\n-- prefer: parts = {}; for ... do table.insert(parts, v) end; s = table.concat(parts)"
+  },
+  {
+    "topic": "Logical and / or / not",
+    "signature": "a and b  /  a or b  /  not a",
+    "description": "and: returns first falsy or last value. or: returns first truthy or last value. Common idiom: x = y or default.",
+    "example": "local v = arr[i] or 0          -- default if nil\nlocal max = a > b and a or b   -- ternary"
+  },
+  {
+    "topic": "MWS Octapi: wf.vars and wf.initVariables",
+    "signature": "wf.vars.<field>  /  wf.initVariables.<field>",
+    "description": "All workflow data is in wf.vars (mutable, current step). wf.initVariables is read-only configuration set at init time. Access only via dot notation — fields are already parsed Lua tables.",
+    "example": "local emails = wf.vars.emails\nreturn emails[#emails]"
+  },
+  {
+    "topic": "MWS Octapi: _utils.array",
+    "signature": "_utils.array.new()  /  _utils.array.markAsArray(t)",
+    "description": "ONLY two utility methods exist on _utils.array. new() returns a new empty array marked as such. markAsArray(t) marks an existing table as array (for JSON serialization). To add elements use table.insert(arr, value). There is NO _utils.array.push, .pop, .map, .filter etc.",
+    "example": "local result = _utils.array.new()\nfor _, v in ipairs(wf.vars.items) do\n  if v.active then table.insert(result, v) end\nend\nreturn result"
+  },
+  {
+    "topic": "MWS Octapi: forbidden modules",
+    "signature": "(do not use)",
+    "description": "These modules are BLOCKED in Octapi sandbox: os, io, debug, coroutine, package, require, dofile, loadfile, load, loadstring, setmetatable, getmetatable, rawset, rawget, _G, getfenv, setfenv. Code using them WILL be rejected.",
+    "example": "-- WRONG:\nlocal t = os.time()\n-- CORRECT (manual epoch math):\nlocal days = (year-1970)*365 + ...\nlocal epoch = days*86400 + hour*3600 + min*60 + sec"
+  },
+  {
+    "topic": "MWS Octapi: dates without os.date",
+    "signature": "(manual arithmetic)",
+    "description": "os.time/os.date are forbidden. For Unix timestamps compute manually: count days from 1970 (handle leap years), multiply by 86400, add hours*3600 + min*60 + sec. For ISO 8601 use string.format with %04d-%02d-%02dT%02d:%02d:%02d.",
+    "example": "local function is_leap(y) return (y%4==0 and y%100~=0) or y%400==0 end\nlocal days_in_month = {31,28,31,30,31,30,31,31,30,31,30,31}"
+  },
+  {
+    "topic": "MWS Octapi: removing fields from objects",
+    "signature": "obj.field = nil",
+    "description": "To DELETE keys from objects in an array, set them to nil. To CLEAN an object keeping only certain keys, iterate pairs and nil out unwanted ones.",
+    "example": "for _, item in ipairs(wf.vars.items) do\n  item.ID = nil      -- remove ID\n  item.CALL = nil    -- remove CALL\nend\nreturn wf.vars.items"
+  },
+  {
+    "topic": "MWS Octapi: filtering arrays",
+    "signature": "build a new array with table.insert",
+    "description": "There is no built-in filter. Build a new array and insert items that match the predicate.",
+    "example": "local out = _utils.array.new()\nfor _, item in ipairs(wf.vars.items) do\n  if item.status == \"active\" then\n    table.insert(out, item)\n  end\nend\nreturn out"
+  },
+  {
+    "topic": "MWS Octapi: required fields validation",
+    "signature": "loop required list, check nil/empty",
+    "description": "Pattern for validating that an object has required fields: collect missing field names into an array.",
+    "example": "local missing = _utils.array.new()\nfor _, f in ipairs({\"name\",\"email\",\"phone\"}) do\n  if wf.vars.order[f] == nil or wf.vars.order[f] == \"\" then\n    table.insert(missing, f)\n  end\nend\nreturn missing"
+  }
+]
