@@ -1,38 +1,31 @@
-from typing import TypedDict, Any
-
+from typing import TypedDict, Any, List, Dict, Optional
 
 class AgentState(TypedDict, total=False):
-    # Input
     user_prompt: str
+    input_context: Optional[Dict[str, Any]]
+    chat_history: List[Dict[str, str]]
 
-    # Analyst output
     clarification_needed: bool
     clarification_question: str
     technical_task: str
 
-    # RAG
     rag_context: str
 
-    # QA Planner output
-    test_input_mock: dict[str, Any]
+    test_input_mock: Dict[str, Any]
     test_expected_output: Any
 
-    # Coder output
     generated_code: str
 
-    # Validation results
     security_ok: bool
-    security_errors: list[str]
+    security_errors: List[str]
     syntax_ok: bool
-    syntax_errors: list[str]
+    syntax_errors: List[str]
     sandbox_ok: bool
     sandbox_error: str
     sandbox_result: Any
-    sandbox_output_matches: bool | None
+    sandbox_output_matches: Optional[bool]
 
-    # Control flow
     iterations_count: int
-    all_errors: list[str]
+    all_errors: List[str]
 
-    # Final output
     final_code: str
