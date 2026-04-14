@@ -1,15 +1,16 @@
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
-from src.core.enums import MessageRole
 
-class ChatMessage(BaseModel):
-    role: MessageRole
-    content: str
+class InteractionTurn(BaseModel):
+    user_prompt: str
+    user_context: Optional[Dict[str, Any]] = None
+    assistant_response: str
+    is_clarification: bool = False
 
 class GenerateRequest(BaseModel):
     prompt: str = Field(..., min_length=1)
     context: Optional[Dict[str, Any]] = None
-    history: Optional[List[ChatMessage]] = Field(default_factory=list)
+    history: Optional[List[InteractionTurn]] = Field(default_factory=list)
 
 class GenerateResponse(BaseModel):
     code: str
