@@ -15,7 +15,7 @@ def mock_llm_factory():
 @pytest.fixture
 def base_mock_responses():
     return {
-        "Business Analyst": '{"clarification_needed": false, "technical_task": "Test task"}',
-        "QA Engineer": '{"input_mock": {"wf": {"vars": {"x": 1}}}, "expected_output": 2}',
-        "expert Lua 5.5 developer": "return wf.vars.x + 1"
+        "Senior Business Analyst": '{"clarification_needed": false, "technical_task": "Test task"}',
+        "Lead QA Automation Engineer": '{"input_mock": {"wf": {"vars": {"x": 1}}}, "expected_output": 2}',
+        "Senior Lua 5.5 Developer": "return wf.vars.x + 1"
     }

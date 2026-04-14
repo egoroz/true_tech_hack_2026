@@ -1,7 +1,6 @@
 import json
 import logging
 from typing import Any, Callable, Awaitable
-
 from langgraph.graph import StateGraph, END
 
 from src.pipeline.state import AgentState
@@ -14,24 +13,11 @@ from src.cache.semantic_cache import SemanticCache
 from src.core.config import settings
 
 logger = logging.getLogger(__name__)
-
 LLMCall = Callable[[str, str], Awaitable[str]]
 
-
 def build_pipeline(llm_call: LLMCall) -> Any:
-    """
-    Build the full agent pipeline as a LangGraph StateGraph.
-
-    Args:
-        llm_call: async function(system_prompt, user_prompt) -> str
-
-    Returns:
-        Compiled graph ready to .ainvoke()
-    """
     rag = RAGRetriever()
     cache = SemanticCache()
-
-    # --- Node functions (return only changed fields) ---
 
     async def cache_check(state: AgentState) -> dict:
         prompt = state["user_prompt"]
@@ -48,7 +34,7 @@ def build_pipeline(llm_call: LLMCall) -> Any:
 
         logger.info("[Analyst] Analyzing: %s", state["user_prompt"][:60])
         try:
-            result = await run_analyst(state["user_prompt"], llm_call)
+            result = await run_analyst(state["user_prompt"], state.get("context_data", {}), llm_call)
         except Exception as e:
             logger.error("[Analyst] Error: %s, falling back to raw prompt", e)
             return {"clarification_needed": False, "technical_task": state["user_prompt"]}
@@ -80,9 +66,10 @@ def build_pipeline(llm_call: LLMCall) -> Any:
         if state.get("final_code"):
             return {}
         task = state.get("technical_task", state["user_prompt"])
+        rag_ctx = state.get("rag_context", "")
         logger.info("[QA Planner] Generating test data...")
         try:
-            input_mock, expected_output = await run_qa_planner(task, llm_call)
+            input_mock, expected_output = await run_qa_planner(task, rag_ctx, llm_call)
         except Exception as e:
             logger.error("[QA Planner] Error: %s, proceeding without test data", e)
             input_mock, expected_output = None, None
@@ -147,7 +134,7 @@ def build_pipeline(llm_call: LLMCall) -> Any:
         all_errors = list(state.get("all_errors") or [])
         all_errors.append(error)
 
-        if decision == RETRY:
+        if decision == RETRY and iteration < settings.max_retries - 1:
             logger.info("[Reviewer] ↻ RETRY: %s", error[:100])
             return {
                 "all_errors": all_errors,
@@ -155,7 +142,6 @@ def build_pipeline(llm_call: LLMCall) -> Any:
                 "generated_code": "",
             }
 
-        # BEST_EFFORT
         logger.warning("[Reviewer] ⚠ BEST EFFORT after %d iterations", iteration + 1)
         return {
             "final_code": wrap_best_effort(code, error),
@@ -171,8 +157,6 @@ def build_pipeline(llm_call: LLMCall) -> Any:
             logger.info("[Cache] Stored result")
         return {}
 
-    # --- Routing ---
-
     def after_cache_check(state: AgentState) -> str:
         return "cache_store" if state.get("final_code") else "analyst"
 
@@ -182,10 +166,7 @@ def build_pipeline(llm_call: LLMCall) -> Any:
     def after_review(state: AgentState) -> str:
         return "cache_store" if state.get("final_code") else "coder"
 
-    # --- Build graph ---
-
     graph = StateGraph(AgentState)
-
     graph.add_node("cache_check", cache_check)
     graph.add_node("analyst", analyst_node)
     graph.add_node("rag", rag_node)
@@ -195,7 +176,6 @@ def build_pipeline(llm_call: LLMCall) -> Any:
     graph.add_node("cache_store", cache_store)
 
     graph.set_entry_point("cache_check")
-
     graph.add_conditional_edges("cache_check", after_cache_check)
     graph.add_conditional_edges("analyst", after_analyst)
     graph.add_edge("rag", "qa_planner")

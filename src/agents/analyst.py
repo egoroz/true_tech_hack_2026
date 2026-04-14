@@ -1,28 +1,15 @@
 import logging
 from typing import Any, Callable, Awaitable
-
 from src.utils.json_parser import parse_llm_json
 
 logger = logging.getLogger(__name__)
 
-ANALYST_SYSTEM_PROMPT = """You are a Business Analyst for the MWS Octapi LowCode platform.
-
-Your job: analyze the user's request and decide if there is enough information to write Lua code.
-
-The platform uses Lua 5.5 scripts that work with:
-- wf.vars.* — workflow variables (tables, arrays, strings, numbers)
-- wf.initVariables.* — variables passed at workflow start
-- _utils.array.new() — create new arrays
-- Standard Lua: string.*, math.*, table.*, pairs, ipairs, tonumber, tostring
+ANALYST_SYSTEM_PROMPT = """You are a Senior Business Analyst for the MWS Octapi LowCode platform.
+Your job: analyze the user's request and produce a clear Technical Task for the Coder.
 
 DECISION RULES:
-1. If the request is clear enough to write code (even if simple), set clarification_needed=false
-   and write a detailed technical task in English.
-2. If critical information is missing (e.g., "filter an array" but no filter criteria,
-   or "process data" with no data description), set clarification_needed=true
-   and write a specific question.
-3. ALWAYS try to proceed. Only ask for clarification when truly impossible to guess.
-4. Simple requests like "get last email", "increment counter" do NOT need clarification.
+1. If the request is clear, set clarification_needed=false and write a detailed technical task.
+2. If the request asks to "filter", "process", or "map" data BUT DOES NOT SPECIFY which fields, conditions, or logic to use, YOU MUST set clarification_needed=true and ask a specific question. Do not guess the logic if it's completely missing.
 
 OUTPUT FORMAT (strict JSON, nothing else):
 {"clarification_needed": false, "technical_task": "Write a Lua script that..."}
@@ -32,36 +19,27 @@ or
 
 MAX_PROMPT_LENGTH = 4000
 
-
 def parse_analyst_response(raw: str) -> dict[str, Any]:
-    """Parse JSON from LLM response, handling common formatting issues."""
     result = parse_llm_json(raw)
-    if result is not None:
+    if result is not None and "clarification_needed" in result:
         return result
-    return {"clarification_needed": True, "question": "Could you rephrase your request?"}
-
+    return {"clarification_needed": False, "technical_task": raw}
 
 async def run_analyst(
     user_prompt: str,
+    context_data: dict[str, Any],
     llm_call: Callable[[str, str], Awaitable[str]],
 ) -> dict[str, Any]:
-    """
-    Analyze user prompt and decide if clarification is needed.
-
-    Args:
-        user_prompt: raw user request
-        llm_call: async function(system_prompt, user_prompt) -> str
-
-    Returns:
-        {"clarification_needed": bool, "technical_task"?: str, "question"?: str}
-    """
     if not user_prompt or not user_prompt.strip():
         return {
             "clarification_needed": True,
             "question": "Please describe the Lua script you need.",
         }
 
-    prompt = user_prompt[:MAX_PROMPT_LENGTH]
+    prompt = f"USER REQUEST:\n{user_prompt[:MAX_PROMPT_LENGTH]}\n\n"
+    if context_data:
+        prompt += f"PROVIDED CONTEXT DATA:\n{str(context_data)[:1000]}\n"
+
     raw_response = await llm_call(ANALYST_SYSTEM_PROMPT, prompt)
     result = parse_analyst_response(raw_response)
 
@@ -74,9 +52,7 @@ async def run_analyst(
     logger.info("Analyst: task understood — %s", task[:100])
     return {"clarification_needed": False, "technical_task": task}
 
-
 def build_clarification_code(question: str) -> str:
-    """Build a valid Lua response that asks for clarification."""
     safe_question = question.replace("--", "- -").replace("\n", "\n-- ")
     return (
         f"-- [SYSTEM CLARIFICATION]\n"

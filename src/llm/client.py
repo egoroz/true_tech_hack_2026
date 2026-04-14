@@ -1,10 +1,17 @@
 import httpx
 import asyncio
+from typing import Optional
 from src.core.config import settings
-from src.core.logger import logger
 from src.core.exceptions import LLMConnectionError, LLMGenerationError
 
-async def generate(system_prompt: str, user_prompt: str) -> str:
+async def generate(
+    system_prompt: str, 
+    user_prompt: str, 
+    json_format: bool = False,
+    temperature: Optional[float] = None
+) -> str:
+    current_temp = temperature if temperature is not None else settings.temperature
+    
     payload = {
         "model": settings.model_name,
         "messages": [
@@ -14,25 +21,26 @@ async def generate(system_prompt: str, user_prompt: str) -> str:
         "options": {
             "num_ctx": settings.num_ctx,
             "num_predict": settings.num_predict,
-            "temperature": settings.temperature,
-            "batch": 1
+            "temperature": current_temp,
+            # "batch": 1
         },
-        "stream": False
+        "stream": False,
+        "keep_alive": "1h"
     }
 
-    async with httpx.AsyncClient(timeout=300.0) as client:
+    if json_format:
+        payload["format"] = "json"
+
+    async with httpx.AsyncClient(timeout=120.0) as client:
         for attempt in range(settings.max_retries):
             try:
-                logger.info(f"Sending request to LLM. Attempt {attempt + 1}/{settings.max_retries}")
                 response = await client.post(f"{settings.ollama_url}/api/chat", json=payload)
                 response.raise_for_status()
                 data = response.json()
                 return data.get("message", {}).get("content", "")
             except (httpx.RequestError, httpx.HTTPStatusError) as e:
-                logger.warning(f"LLM request failed: {repr(e)}")
                 if attempt == settings.max_retries - 1:
-                    logger.error("Max retries reached. LLM connection failed.")
-                    raise LLMConnectionError(f"Failed to connect to Ollama: {repr(e)}")
+                    raise LLMConnectionError(str(e))
                 await asyncio.sleep(2 ** attempt)
     
-    raise LLMGenerationError("Unexpected error during generation")
+    raise LLMGenerationError()

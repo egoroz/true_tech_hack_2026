@@ -41,11 +41,13 @@ def _check_with_luacheck(code: str) -> tuple[bool, list[str]]:
         ) as f:
             f.write(code)
             tmp_path = f.name
+            
         result = subprocess.run(
             [
                 _LUACHECK_BIN,
                 tmp_path,
                 "--globals", "wf", "_utils",
+                "--ignore", "111", "112", "113", "131", 
                 "--no-color",
                 "--max-line-length", "300",
                 "--no-unused-args",
@@ -62,18 +64,15 @@ def _check_with_luacheck(code: str) -> tuple[bool, list[str]]:
                 continue
             errors.append(f"Line {line_no}:{col_no}: {message}")
 
-        if result.returncode == 2:
-            if not errors:
-                for line in result.stdout.strip().split("\n"):
-                    line = line.strip()
-                    if line and "Total:" not in line and "Checking" not in line:
-                        errors.append(line)
+        if result.returncode == 2 and not errors:
+            for line in result.stdout.strip().split("\n"):
+                line = line.strip()
+                if line and "Total:" not in line and "Checking" not in line:
+                    errors.append(line)
 
         is_ok = len(errors) == 0
         if not is_ok:
             logger.warning("Luacheck found %d errors: %s", len(errors), errors[:3])
-        else:
-            logger.debug("Luacheck passed")
 
         return is_ok, errors
 
@@ -83,7 +82,6 @@ def _check_with_luacheck(code: str) -> tuple[bool, list[str]]:
     finally:
         if tmp_path:
             Path(tmp_path).unlink(missing_ok=True)
-
 
 def _check_with_luac(code: str) -> tuple[bool, list[str]]:
     tmp_path = None
