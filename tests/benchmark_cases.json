@@ -2,209 +2,190 @@
   {
     "name": "Math Operations (Factorial)",
     "prompt": "Calculate the factorial of the number stored in wf.vars.n and return the result.",
-    "context_data": {
-      "n": 5
-    },
+    "context_data": {"n": 5},
     "expect_clarification": false,
-    "mock_vars": {
-      "wf": {
-        "vars": {
-          "n": 5
-        }
-      }
-    },
+    "mock_vars": {"wf": {"vars": {"n": 5}}},
     "expected_output": 120
   },
   {
     "name": "Array Manipulation (Public Sample #1)",
     "prompt": "Get the last element from the emails array.",
-    "context_data": {
-      "emails": ["first@mts.ru", "second@mts.ru", "target@mts.ru"]
-    },
+    "context_data": {"emails": ["first@mts.ru", "second@mts.ru", "target@mts.ru"]},
     "expect_clarification": false,
-    "mock_vars": {
-      "wf": {
-        "vars": {
-          "emails": ["first@mts.ru", "second@mts.ru", "target@mts.ru"]
-        }
-      }
-    },
+    "mock_vars": {"wf": {"vars": {"emails": ["first@mts.ru", "second@mts.ru", "target@mts.ru"]}}},
     "expected_output": "target@mts.ru"
   },
   {
     "name": "XML to JSON Mapping (Hidden Sample)",
     "prompt": "Map the XML data from xml_order to a new JSON object. Extract ID to orderId and Amount to total as a number.",
-    "context_data": {
-      "xml_order": {
-        "Order": {
-          "ID": "ORD-777",
-          "Amount": "1500.50"
-        }
-      }
-    },
+    "context_data": {"xml_order": {"Order": {"ID": "ORD-777", "Amount": "1500.50"}}},
     "expect_clarification": false,
-    "mock_vars": {
-      "wf": {
-        "vars": {
-          "xml_order": {
-            "Order": {
-              "ID": "ORD-777",
-              "Amount": "1500.50"
-            }
-          }
-        }
-      }
-    },
-    "expected_output": {
-      "orderId": "ORD-777",
-      "total": 1500.5
-    }
+    "mock_vars": {"wf": {"vars": {"xml_order": {"Order": {"ID": "ORD-777", "Amount": "1500.50"}}}}},
+    "expected_output": {"orderId": "ORD-777", "total": 1500.5}
   },
   {
     "name": "Regex Validation (Hidden Sample)",
     "prompt": "Validate if the phone variable matches the Russian phone number format (+7 followed by 10 digits). Return boolean.",
-    "context_data": {
-      "phone": "+79161234567"
-    },
+    "context_data": {"phone": "+79161234567"},
     "expect_clarification": false,
-    "mock_vars": {
-      "wf": {
-        "vars": {
-          "phone": "+79161234567"
-        }
-      }
-    },
+    "mock_vars": {"wf": {"vars": {"phone": "+79161234567"}}},
     "expected_output": true
   },
   {
     "name": "YAML/Structure Validation (Hidden Sample)",
     "prompt": "Check if the order object contains required fields: name, email, phone. Return an array of missing field names.",
-    "context_data": {
-      "order": {
-        "name": "John Doe",
-        "phone": "+79990001122"
-      }
-    },
+    "context_data": {"order": {"name": "John Doe", "phone": "+79990001122"}},
     "expect_clarification": false,
-    "mock_vars": {
-      "wf": {
-        "vars": {
-          "order": {
-            "name": "John Doe",
-            "phone": "+79990001122"
-          }
-        }
-      }
-    },
+    "mock_vars": {"wf": {"vars": {"order": {"name": "John Doe", "phone": "+79990001122"}}}},
     "expected_output": ["email"]
   },
   {
     "name": "Data Cleaning (Public Sample #3)",
     "prompt": "Clean the RESTbody.result array of objects by removing the keys ID and CALL from every object.",
-    "context_data": {
-      "RESTbody": {
-        "result": [
-          {"ID": 1, "CALL": "test1", "value": "keep_me"},
-          {"ID": 2, "CALL": "test2", "value": "keep_me_too"}
-        ]
-      }
-    },
+    "context_data": {"RESTbody": {"result": [{"ID": 1, "CALL": "test1", "value": "keep_me"}, {"ID": 2, "CALL": "test2", "value": "keep_me_too"}]}},
     "expect_clarification": false,
-    "mock_vars": {
-      "wf": {
-        "vars": {
-          "RESTbody": {
-            "result": [
-              {"ID": 1, "CALL": "test1", "value": "keep_me"},
-              {"ID": 2, "CALL": "test2", "value": "keep_me_too"}
-            ]
-          }
-        }
-      }
-    },
-    "expected_output": [
-      {"value": "keep_me"},
-      {"value": "keep_me_too"}
-    ]
+    "mock_vars": {"wf": {"vars": {"RESTbody": {"result": [{"ID": 1, "CALL": "test1", "value": "keep_me"}, {"ID": 2, "CALL": "test2", "value": "keep_me_too"}]}}}},
+    "expected_output": [{"value": "keep_me"}, {"value": "keep_me_too"}]
   },
   {
     "name": "String Formatting & Time (Public Sample #4)",
     "prompt": "Convert DATUM (YYYYMMDD) and TIME (HHMMSS) from json.IDOC.ZCDF_HEAD to ISO 8601 format string.",
-    "context_data": {
-      "json": {
-        "IDOC": {
-          "ZCDF_HEAD": {
-            "DATUM": "20240412",
-            "TIME": "083000"
-          }
-        }
-      }
-    },
+    "context_data": {"json": {"IDOC": {"ZCDF_HEAD": {"DATUM": "20240412", "TIME": "083000"}}}},
     "expect_clarification": false,
-    "mock_vars": {
-      "wf": {
-        "vars": {
-          "json": {
-            "IDOC": {
-              "ZCDF_HEAD": {
-                "DATUM": "20240412",
-                "TIME": "083000"
-              }
-            }
-          }
-        }
-      }
-    },
+    "mock_vars": {"wf": {"vars": {"json": {"IDOC": {"ZCDF_HEAD": {"DATUM": "20240412", "TIME": "083000"}}}}}},
     "expected_output": "2024-04-12T08:30:00.00000Z"
   },
   {
     "name": "Type Casting & Aggregation",
     "prompt": "Calculate the sum of the 'amount' field across all items in the transactions array. Handle string numbers.",
-    "context_data": {
-      "transactions": [
-        {"id": 1, "amount": "100.5"},
-        {"id": 2, "amount": 50},
-        {"id": 3, "amount": "invalid_number"}
-      ]
-    },
+    "context_data": {"transactions": [{"id": 1, "amount": "100.5"}, {"id": 2, "amount": 50}, {"id": 3, "amount": "invalid_number"}]},
     "expect_clarification": false,
-    "mock_vars": {
-      "wf": {
-        "vars": {
-          "transactions": [
-            {"id": 1, "amount": "100.5"},
-            {"id": 2, "amount": 50},
-            {"id": 3, "amount": "invalid_number"}
-          ]
-        }
-      }
-    },
+    "mock_vars": {"wf": {"vars": {"transactions": [{"id": 1, "amount": "100.5"}, {"id": 2, "amount": 50}, {"id": 3, "amount": "invalid_number"}]}}},
     "expected_output": 150.5
   },
   {
     "name": "Edge Case Handling (Empty Array)",
     "prompt": "Find the maximum value in the 'numbers' array. If the array is empty, return nil.",
-    "context_data": {
-      "numbers": []
-    },
+    "context_data": {"numbers": []},
     "expect_clarification": false,
-    "mock_vars": {
-      "wf": {
-        "vars": {
-          "numbers": []
-        }
-      }
-    },
+    "mock_vars": {"wf": {"vars": {"numbers": []}}},
     "expected_output": null
   },
   {
     "name": "Agentic Behavior (Intentional Clarification)",
     "prompt": "Process the incoming data array and filter it.",
-    "context_data": {
-      "data": [1, 2, 3, 4, 5]
-    },
+    "context_data": {"data": [1, 2, 3, 4, 5]},
     "expect_clarification": true,
     "mock_vars": {},
     "expected_output": null
+  },
+
+  {
+    "name": "HARD: Bubble Sort Implementation",
+    "prompt": "Write a bubble sort function that sorts the 'numbers' array in ascending order in-place and returns it.",
+    "context_data": {"numbers": [64, 34, 25, 12, 22, 11, 90]},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"numbers": [64, 34, 25, 12, 22, 11, 90]}}},
+    "expected_output": [11, 12, 22, 25, 34, 64, 90]
+  },
+  {
+    "name": "HARD: Group By Field",
+    "prompt": "Group the 'items' array by the 'category' field. Return a table where keys are category names and values are arrays of items in that category.",
+    "context_data": {"items": [{"name": "A", "category": "fruit"}, {"name": "B", "category": "veg"}, {"name": "C", "category": "fruit"}]},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"items": [{"name": "A", "category": "fruit"}, {"name": "B", "category": "veg"}, {"name": "C", "category": "fruit"}]}}},
+    "expected_output": {
+      "fruit": [{"name": "A", "category": "fruit"}, {"name": "C", "category": "fruit"}],
+      "veg": [{"name": "B", "category": "veg"}]
+    }
+  },
+  {
+    "name": "HARD: Deeply Nested Access + Transform",
+    "prompt": "From json.Response.Body.Orders extract all items where status is 'shipped'. For each, create an object with orderId and customer. Return the resulting array.",
+    "context_data": {"json": {"Response": {"Body": {"Orders": [
+      {"orderId": "O1", "customer": "Alice", "status": "shipped"},
+      {"orderId": "O2", "customer": "Bob", "status": "pending"},
+      {"orderId": "O3", "customer": "Charlie", "status": "shipped"}
+    ]}}}},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"json": {"Response": {"Body": {"Orders": [
+      {"orderId": "O1", "customer": "Alice", "status": "shipped"},
+      {"orderId": "O2", "customer": "Bob", "status": "pending"},
+      {"orderId": "O3", "customer": "Charlie", "status": "shipped"}
+    ]}}}}}},
+    "expected_output": [
+      {"orderId": "O1", "customer": "Alice"},
+      {"orderId": "O3", "customer": "Charlie"}
+    ]
+  },
+  {
+    "name": "HARD: String Split + Rejoin",
+    "prompt": "Split the 'csv_line' string by commas, reverse the order of parts, then join them back with semicolons. Return the result string.",
+    "context_data": {"csv_line": "alpha,beta,gamma,delta"},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"csv_line": "alpha,beta,gamma,delta"}}},
+    "expected_output": "delta;gamma;beta;alpha"
+  },
+  {
+    "name": "HARD: Fix Broken Code (Bug Fix Request)",
+    "prompt": "This Lua code has a bug — it should return the sum of even numbers but returns the sum of all numbers. Fix it:\n\nlocal nums = wf.vars.numbers\nlocal sum = 0\nfor _, v in ipairs(nums) do\n  sum = sum + v\nend\nreturn sum",
+    "context_data": {"numbers": [1, 2, 3, 4, 5, 6]},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"numbers": [1, 2, 3, 4, 5, 6]}}},
+    "expected_output": 12
+  },
+  {
+    "name": "HARD: Multi-Step Transform Pipeline",
+    "prompt": "Take the 'records' array. 1) Filter only records where active is true. 2) Extract only 'name' and 'score' fields. 3) Sort by score descending. Return the result.",
+    "context_data": {"records": [
+      {"name": "Alice", "score": 85, "active": true},
+      {"name": "Bob", "score": 92, "active": false},
+      {"name": "Charlie", "score": 78, "active": true},
+      {"name": "Diana", "score": 95, "active": true}
+    ]},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"records": [
+      {"name": "Alice", "score": 85, "active": true},
+      {"name": "Bob", "score": 92, "active": false},
+      {"name": "Charlie", "score": 78, "active": true},
+      {"name": "Diana", "score": 95, "active": true}
+    ]}}},
+    "expected_output": [
+      {"name": "Diana", "score": 95},
+      {"name": "Alice", "score": 85},
+      {"name": "Charlie", "score": 78}
+    ]
+  },
+  {
+    "name": "HARD: Flatten + Deduplicate",
+    "prompt": "Flatten the nested 'matrix' array (array of arrays) into a single flat array, then remove all duplicate values. Return the result sorted ascending.",
+    "context_data": {"matrix": [[3, 1, 2], [2, 4, 3], [5, 1, 6]]},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"matrix": [[3, 1, 2], [2, 4, 3], [5, 1, 6]]}}},
+    "expected_output": [1, 2, 3, 4, 5, 6]
+  },
+  {
+    "name": "HARD: Build CSV String From Objects",
+    "prompt": "Convert the 'users' array into a CSV string. First line is the header 'name,age,city'. Each subsequent line is one user. Return the full CSV string.",
+    "context_data": {"users": [{"name": "Alice", "age": 30, "city": "Moscow"}, {"name": "Bob", "age": 25, "city": "SPb"}]},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"users": [{"name": "Alice", "age": 30, "city": "Moscow"}, {"name": "Bob", "age": 25, "city": "SPb"}]}}},
+    "expected_output": "name,age,city\nAlice,30,Moscow\nBob,25,SPb"
+  },
+  {
+    "name": "HARD: Recursive Key Collection",
+    "prompt": "Recursively traverse the nested 'tree' object and collect ALL values for the key 'id' at any depth. Return them as a flat sorted array.",
+    "context_data": {"tree": {"id": 1, "children": [{"id": 2, "children": [{"id": 5}]}, {"id": 3}, {"id": 4, "children": [{"id": 6}]}]}},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"tree": {"id": 1, "children": [{"id": 2, "children": [{"id": 5}]}, {"id": 3}, {"id": 4, "children": [{"id": 6}]}]}}}},
+    "expected_output": [1, 2, 3, 4, 5, 6]
+  },
+  {
+    "name": "HARD: Mask Email Addresses",
+    "prompt": "For each user in the 'users' array, mask their email: keep first 2 chars before @, replace the rest with ***, keep domain. Return the modified array.",
+    "context_data": {"users": [{"name": "Alice", "email": "alice.wonder@example.com"}, {"name": "Bob", "email": "bob@test.org"}]},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"users": [{"name": "Alice", "email": "alice.wonder@example.com"}, {"name": "Bob", "email": "bob@test.org"}]}}},
+    "expected_output": [{"name": "Alice", "email": "al***@example.com"}, {"name": "Bob", "email": "bo***@test.org"}]
   }
 ]
