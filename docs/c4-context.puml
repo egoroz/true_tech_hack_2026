@@ -1,0 +1,19 @@
+@startuml C4_Context
+!include <C4/C4_Context>
+
+title LocalScript — System Context (Level 1)
+
+Person(user, "Integrator / Analyst", "Sends natural language prompts\nvia REST API / Swagger UI")
+
+System(localscript, "LocalScript", "Multi-agent system for Lua code\ngeneration. Runs 100% locally\non GPU 8GB. No external traffic.")
+
+System_Ext(octapi, "MWS Octapi LowCode", "Target platform that executes\ngenerated Lua 5.5 scripts")
+
+Rel(user, localscript, "POST /generate\n{prompt, context}", "HTTP/JSON")
+Rel_Back(localscript, user, "{code, session_id}", "HTTP/JSON")
+Rel(user, octapi, "Deploys generated\nLua scripts", "")
+
+Lay_D(localscript, octapi)
+
+SHOW_LEGEND()
+@enduml

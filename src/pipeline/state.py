@@ -15,18 +15,10 @@ class AgentState(TypedDict, total=False):
     test_input_mock: Dict[str, Any]
     test_expected_output: Any
 
-    generated_code: str
+    generated_code: str        # latest code from coder (kept across retries)
 
-    security_ok: bool
-    security_errors: List[str]
-    syntax_ok: bool
-    syntax_errors: List[str]
-    sandbox_ok: bool
-    sandbox_error: str
-    sandbox_result: Any
-    sandbox_output_matches: Optional[bool]
-
-    iterations_count: int
+    iterations_count: int      # security/syntax/runtime retries
+    logic_iterations_count: int  # output-mismatch retries
     all_errors: List[str]
 
     final_code: str

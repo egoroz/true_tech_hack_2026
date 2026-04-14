@@ -1,0 +1,29 @@
+@startuml C4_Container
+!include <C4/C4_Container>
+
+title LocalScript — Container Diagram (Level 2)
+
+Person(user, "Integrator / Analyst", "Sends prompts via\ncurl / Swagger UI")
+
+System_Boundary(docker, "Docker Compose") {
+
+    Container(api, "Backend API", "Python 3.11 / FastAPI / Uvicorn", "REST API on port 8080.\nLangGraph agent pipeline,\nBM25 RAG, Lupa sandbox\n(Lua 5.5), luacheck,\nsession store")
+
+    Container(ollama, "Ollama", "ollama/ollama:0.20.5", "Local LLM inference.\nModel: qwen2.5-coder:7b\n(Q4_K_M, ~5.9 GB VRAM)")
+
+    ContainerDb(vol, "ollama_storage", "Docker Volume", "Persistent model cache")
+}
+
+Rel(user, api, "POST /generate\nGET /health, /docs", "HTTP :8080")
+Rel(api, ollama, "POST /api/chat", "HTTP :11434")
+Rel(ollama, vol, "Read/write models", "")
+
+note bottom of docker
+  No outbound network calls are made by application code.
+  External IO is limited to: HTTP between api ↔ ollama,
+  reading the on-disk model cache. Verify with the
+  source — there are no calls to external AI APIs.
+end note
+
+SHOW_LEGEND()
+@enduml

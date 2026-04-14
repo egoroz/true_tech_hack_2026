@@ -1,7 +1,11 @@
 import re
 import logging
 
+from src.utils.context_limit import trim, fit_prompt_sections
+from src.core.config import settings
+
 logger = logging.getLogger(__name__)
+
 
 CODER_SYSTEM_PROMPT = """You are a Lua 5.5 coder for MWS Octapi LowCode.
 
@@ -26,7 +30,13 @@ RULES:
 Output ONLY raw Lua code. No markdown. No backticks. Start immediately with code.
 """
 
-MAX_PROMPT_LENGTH = 4000
+
+TOO_LONG_HINT = (
+    "Your previous code was TRUNCATED — output exceeded 256 tokens. "
+    "Rewrite SHORTER: prefer single-letter loop variables, no extra functions, "
+    "minimal whitespace. Inline everything possible. Output ONLY the raw Lua code."
+)
+
 
 def build_coder_prompt(
     technical_task: str,
@@ -34,29 +44,45 @@ def build_coder_prompt(
     test_data: str = "",
     previous_errors: list[str] | None = None,
     chat_history: str = "",
+    previous_code: str = "",
 ) -> str:
-    if len(technical_task) > MAX_PROMPT_LENGTH:
-        technical_task = technical_task[:MAX_PROMPT_LENGTH]
+    """Build the user-prompt for the coder, applying per-section and total-length caps."""
 
-    parts = []
-    if chat_history:
-        parts.append(f"CONVERSATION HISTORY:\n{chat_history}")
-    if rag_context:
-        parts.append(f"REFERENCE EXAMPLES:\n{rag_context}")
-
-    parts.append(f"TASK:\n{technical_task}")
-
-    if test_data:
-        parts.append(f"TARGET TEST DATA (wf.vars structure — use EXACT field names with correct case):\n{test_data}")
-
-    if previous_errors:
-        error_text = "\n".join(f"- {e}" for e in previous_errors)
-        parts.append(
-            f"YOUR PREVIOUS CODE HAD ERRORS. Fix them:\n{error_text}\n"
+    sections: dict[str, str] = {}
+    sections["chat_history"] = (
+        f"CONVERSATION HISTORY:\n{trim(chat_history, settings.max_chat_history_chars)}"
+        if chat_history else ""
+    )
+    sections["rag_context"] = (
+        f"REFERENCE EXAMPLES:\n{trim(rag_context, settings.max_rag_context_chars)}"
+        if rag_context else ""
+    )
+    sections["task"] = f"TASK:\n{trim(technical_task, settings.max_user_prompt_chars)}"
+    sections["test_data"] = (
+        f"TARGET TEST DATA (wf.vars structure — use EXACT field names with correct case):\n{trim(test_data, settings.max_test_data_chars)}"
+        if test_data else ""
+    )
+    if previous_code and previous_errors:
+        err_text = "\n".join(f"- {e}" for e in previous_errors)
+        err_text = trim(err_text, settings.max_errors_chars)
+        prev_code_trimmed = trim(previous_code, settings.max_test_data_chars)
+        sections["previous_errors"] = (
+            f"YOUR PREVIOUS CODE:\n{prev_code_trimmed}\n\n"
+            f"ERRORS FROM REVIEWER:\n{err_text}\n"
+            "Generate a CORRECTED version. Output ONLY raw Lua code."
+        )
+    elif previous_errors:
+        err_text = trim("\n".join(f"- {e}" for e in previous_errors), settings.max_errors_chars)
+        sections["previous_errors"] = (
+            f"YOUR PREVIOUS CODE HAD ERRORS. Fix them:\n{err_text}\n"
             "Generate corrected code. Output ONLY raw Lua code."
         )
+    else:
+        sections["previous_errors"] = ""
 
-    return "\n\n".join(parts)
+    fitted = fit_prompt_sections(sections)
+    return "\n\n".join(v for v in fitted.values() if v)
+
 
 def strip_markdown_fences(code: str) -> str:
     code = code.strip()
@@ -64,46 +90,16 @@ def strip_markdown_fences(code: str) -> str:
     code = re.sub(r"\n?```\s*$", "", code)
     return code.strip()
 
-def fix_truncated_lua(code: str) -> str:
-    open_blocks = 0
-    re_func = re.compile(r"(?:local\s+)?function\s")
-    re_if = re.compile(r"if\s.*\bthen\b")
-    re_for = re.compile(r"for\s.*\bdo\b")
-    re_while = re.compile(r"while\s.*\bdo\b")
-
-    for line in code.split("\n"):
-        stripped = line.strip()
-        if not stripped or stripped.startswith("--"):
-            continue
-
-        if re_func.match(stripped) or stripped.startswith("repeat") or \
-           (re_if.match(stripped) and "end" not in stripped) or \
-           (re_for.match(stripped) and "end" not in stripped) or \
-           (re_while.match(stripped) and "end" not in stripped):
-            open_blocks += 1
-
-        if stripped == "end" or stripped.startswith("end ") or stripped.startswith("end)"):
-            open_blocks -= 1
-        if stripped.startswith("until ") or stripped.startswith("until("):
-            open_blocks -= 1
-
-    if open_blocks > 0:
-        code = code.rstrip() + "\n" + ("end\n" * open_blocks)
-
-    return code
 
 def is_truncated(code: str) -> bool:
-    """Check if code appears to be truncated (cut off mid-generation)."""
+    """Heuristic: did Ollama cut us off mid-output?"""
     stripped = code.rstrip()
     if not stripped:
-        return False
+        return True
     last_line = stripped.split("\n")[-1].strip()
-    # Obvious truncation signs
     if last_line.endswith((",", "(", "{", "=", "..", "+", "-", "*", "/", "and", "or", "not", "then", "do")):
         return True
-    # Has no return statement at all
     has_return = any(line.strip().startswith("return") for line in stripped.split("\n"))
-    # Count open blocks
     open_blocks = 0
     for line in stripped.split("\n"):
         s = line.strip()
@@ -121,25 +117,16 @@ def is_truncated(code: str) -> bool:
             open_blocks -= 1
         if s.startswith("until ") or s.startswith("until("):
             open_blocks -= 1
-    if open_blocks > 2:
-        return True
-    if not has_return and open_blocks > 0:
+    if not has_return:
         return True
     return False
 
 
-CONTINUATION_SYSTEM_PROMPT = "You are completing a truncated Lua script. Continue EXACTLY from where it left off. Output ONLY the remaining Lua code. No repetition of existing code."
-
-
-def build_continuation_prompt(code_so_far: str) -> str:
-    last_lines = "\n".join(code_so_far.strip().split("\n")[-5:])
-    return f"The script was cut off. Here are the last lines:\n```\n{last_lines}\n```\nContinue from here. Output ONLY the remaining code."
-
-
 def postprocess_code(raw_response: str) -> str:
+    """Light cleanup only — strip markdown fences. We DO NOT auto-close blocks
+    or attempt continuation: if code is truncated, the reviewer will catch it
+    via syntax check and ask for a shorter retry."""
     code = raw_response.strip()
     if not code:
         return ""
-    code = strip_markdown_fences(code)
-    code = fix_truncated_lua(code)
-    return code.strip()
+    return strip_markdown_fences(code).strip()
