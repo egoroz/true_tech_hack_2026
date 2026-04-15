@@ -3,41 +3,12 @@ FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
 
-# --- Build deps + runtime libs ---
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        build-essential \
-        curl \
-        ca-certificates \
-        libreadline-dev \
-        unzip \
-        lua5.4 \
-        liblua5.4-dev \
-        luarocks \
+RUN apt-get update && apt-get install -y \
+    lua5.4 \
+    luarocks \
     && rm -rf /var/lib/apt/lists/*
 
-# --- Compile and install Lua 5.5.0 from source (the project requires Lua 5.5
-#     by spec; apt only ships 5.4, so we build the modern interpreter ourselves). ---
-# We install it as `lua5.5` (parallel to system lua5.4) and keep the headers/library
-# so lupa can be rebuilt against it below.
-ARG LUA_VERSION=5.5.0
-RUN set -eux; \
-    cd /tmp; \
-    curl -fsSL https://www.lua.org/ftp/lua-${LUA_VERSION}.tar.gz -o lua.tar.gz; \
-    tar xzf lua.tar.gz; \
-    cd lua-${LUA_VERSION}; \
-    make linux MYCFLAGS=-fPIC; \
-    make install INSTALL_TOP=/usr/local INSTALL_BIN=/usr/local/bin; \
-    # Rename binary so apt-installed lua5.4 isn't shadowed
-    mv /usr/local/bin/lua /usr/local/bin/lua5.5; \
-    mv /usr/local/bin/luac /usr/local/bin/luac5.5; \
-    cd /; rm -rf /tmp/lua-${LUA_VERSION} /tmp/lua.tar.gz; \
-    lua5.5 -v; \
-    lua5.4 -v
-
-# --- luacheck (uses apt's Lua 5.4 + system luarocks; Lua 5.5 is mostly
-#     a superset of 5.4 syntactically, so luacheck-5.4 catches >99% of issues
-#     in 5.5 code we generate). ---
-RUN luarocks install luacheck && luacheck --version
+RUN luarocks install luacheck
 
 WORKDIR /app
 
