@@ -54,20 +54,15 @@ class SessionStore:
         return settings.max_sessions
 
     def get_or_create(self, session_id: str | None) -> Session:
-        # Explicit session_id provided — always use it (even if it doesn't exist yet)
         if session_id and session_id in self._sessions:
             return self._sessions[session_id]
 
-        # No session_id given: continue last session ONLY if it ended with a
-        # clarification (user is expected to answer it). Otherwise start fresh
-        # so an unrelated next request doesn't drag old context.
         if not session_id and self._sessions:
             last_key = next(reversed(self._sessions))
             last = self._sessions[last_key]
             if last.turns and last.turns[-1].is_clarification:
                 return last
 
-        # Create new session
         new_id = session_id or uuid.uuid4().hex[:12]
         session = Session(id=new_id)
         self._sessions[new_id] = session

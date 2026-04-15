@@ -47,8 +47,6 @@ LLMCall = Callable[[str, str], Awaitable[str]]
 def build_pipeline(llm_call: LLMCall) -> Any:
     rag = RAGRetriever()
 
-    # ---------------- nodes ----------------
-
     async def analyst_node(state: AgentState) -> dict:
         logger.info("[Analyst] Analyzing: %s", state["user_prompt"][:60])
         result = await run_analyst(
@@ -106,21 +104,15 @@ def build_pipeline(llm_call: LLMCall) -> Any:
         previous_code = state.get("generated_code", "")
         errors = state.get("all_errors") or []
 
-        # Test data — fall back to user-provided context if QA Planner failed
         test_data = ""
         if state.get("test_input_mock"):
             test_data = json.dumps(state["test_input_mock"], ensure_ascii=False, indent=2)
         elif state.get("input_context"):
             test_data = json.dumps({"wf": {"vars": state["input_context"]}}, ensure_ascii=False, indent=2)
 
-        # If previous code looks truncated → add the TOO_LONG hint to errors
         if previous_code and is_truncated(previous_code):
             errors = list(errors) + [TOO_LONG_HINT]
 
-        # On security/syntax/runtime retry — show previous code so model can fix it.
-        # On logic-only retry (output mismatch) — DON'T show previous code: it
-        # was syntactically/semantically fine, the issue is logic. Just show error
-        # so the model rewrites differently.
         show_prev_code = iteration > 0 and previous_code
         prompt = build_coder_prompt(
             technical_task=task,
@@ -137,7 +129,6 @@ def build_pipeline(llm_call: LLMCall) -> Any:
             code = postprocess_code(raw)
         except Exception as e:
             logger.error("[Coder] LLM error: %s", e)
-            # Fall back to previous code if any, otherwise a stub
             code = previous_code or f"-- [ERROR] Code generation failed: {e}\nreturn nil"
 
         logger.info("[Coder] Generated %d chars", len(code))
@@ -170,7 +161,6 @@ def build_pipeline(llm_call: LLMCall) -> Any:
             logger.warning("[Reviewer] ⚠ BEST EFFORT — returning code with warning")
             return {"final_code": wrap_best_effort(code, error)}
 
-        # RETRY paths — keep generated_code intact!
         all_errors = list(state.get("all_errors") or [])
         all_errors.append(error)
 
@@ -179,7 +169,6 @@ def build_pipeline(llm_call: LLMCall) -> Any:
             return {
                 "all_errors": all_errors,
                 "iterations_count": iteration + 1,
-                # generated_code intentionally NOT cleared
             }
 
         if decision == RETRY_LOGIC:
@@ -187,13 +176,10 @@ def build_pipeline(llm_call: LLMCall) -> Any:
             return {
                 "all_errors": all_errors,
                 "logic_iterations_count": logic_iter + 1,
-                # generated_code intentionally NOT cleared
             }
 
-        # safety net
         return {"final_code": wrap_best_effort(code, error or "unknown")}
 
-    # ---------------- routing ----------------
 
     def after_analyst(state: AgentState) -> str:
         return END if state.get("final_code") else "rag"
@@ -201,7 +187,6 @@ def build_pipeline(llm_call: LLMCall) -> Any:
     def after_review(state: AgentState) -> str:
         return END if state.get("final_code") else "coder"
 
-    # ---------------- graph ----------------
 
     graph = StateGraph(AgentState)
     graph.add_node("analyst", analyst_node)

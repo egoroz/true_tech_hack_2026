@@ -79,7 +79,6 @@ async def run_analyst(
             last_error = e
             logger.warning("Analyst: LLM call failed on attempt %d: %s", attempt + 1, e)
 
-    # Fallback: pass raw user prompt through as the task
     logger.error("Analyst: all %d retries exhausted (last error: %s) — passing user prompt through",
                  settings.analyst_retries + 1, last_error)
     return {"clarification_needed": False, "technical_task": user_prompt}

@@ -23,10 +23,10 @@ LUA_DOCS_PATH = Path(__file__).parent / "lua_docs.json"
 
 @dataclass
 class RagDoc:
-    kind: str           # "example" | "lua_doc"
+    kind: str         
     title: str
-    body: str           # formatted body for the prompt
-    tokens: list[str]   # cached BM25 tokens
+    body: str          
+    tokens: list[str]   
 
 
 class RAGRetriever:
@@ -95,7 +95,6 @@ class RAGRetriever:
         ranked = sorted(enumerate(scores), key=lambda x: x[1], reverse=True)
         positives = [(idx, s) for idx, s in ranked if s > 0]
 
-        # First: best example
         best_example_idx = next(
             (idx for idx, _ in positives if self._docs[idx].kind == "example"),
             None,
@@ -106,7 +105,6 @@ class RAGRetriever:
             out.append(self._docs[best_example_idx])
             used.add(best_example_idx)
 
-        # Fill remaining from global ranking (skip already used)
         for idx, _ in positives:
             if len(out) >= top_k:
                 break

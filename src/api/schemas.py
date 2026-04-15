@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 
 
 class GenerateRequest(BaseModel):
-    prompt: str = Field(..., min_length=1, description="Task description in natural language")
+    prompt: str = Field(..., description="Task description in natural language")
     context: Optional[Dict[str, Any]] = Field(None, description="Optional wf.vars context data")
     session_id: Optional[str] = Field(None, description="Session ID for multi-turn conversation. Omit to use the last active session.")
 

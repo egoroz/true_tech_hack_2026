@@ -33,10 +33,8 @@ def parse_llm_json(raw: str, required_key: str | None = None) -> dict[str, Any] 
 
 def _json_candidates(text: str):
     """Yield candidate strings that might be valid JSON."""
-    # 1. Direct parse
     yield text
 
-    # 2. Strip markdown fences
     if "```" in text:
         lines = text.split("\n")
         json_lines = []
@@ -51,7 +49,6 @@ def _json_candidates(text: str):
         if fenced:
             yield fenced
 
-    # 3. Find outermost { ... }
     start = text.find("{")
     end = text.rfind("}") + 1
     if start >= 0 and end > start:

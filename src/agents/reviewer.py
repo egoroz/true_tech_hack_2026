@@ -8,11 +8,10 @@ from src.core.config import settings
 logger = logging.getLogger(__name__)
 
 
-# Decision constants
-RETRY = "retry"               # security/syntax/runtime — code is broken, regenerate
-RETRY_LOGIC = "retry_logic"   # code runs but expected_output mismatched
+RETRY = "retry"              
+RETRY_LOGIC = "retry_logic"   
 SUCCESS = "success"
-BEST_EFFORT = "best_effort"   # accept whatever we have
+BEST_EFFORT = "best_effort" 
 
 
 def review_code(
@@ -31,7 +30,6 @@ def review_code(
     Returns: (decision, error_message, sandbox_result)
     """
 
-    # --- Security ---
     is_safe, violations = check_security(code)
     if not is_safe:
         error = "Security: " + "; ".join(violations)
@@ -40,7 +38,6 @@ def review_code(
             return BEST_EFFORT, error, None
         return RETRY, error, None
 
-    # --- Syntax ---
     syntax_ok, syntax_errors = check_syntax(code)
     if not syntax_ok:
         error = "Syntax: " + "; ".join(syntax_errors)
@@ -49,7 +46,6 @@ def review_code(
             return BEST_EFFORT, error, None
         return RETRY, error, None
 
-    # --- Sandbox (only if mock data exists) ---
     if mock_vars is None:
         logger.info("[Reviewer] iter=%d SECURITY+SYNTAX OK, no mock — accepting", iteration)
         return SUCCESS, "", None
@@ -71,7 +67,6 @@ def review_code(
         error = f"Logic: expected {expected_output}, got {sandbox_result.result}"
         logger.warning("[Reviewer] logic_iter=%d OUTPUT MISMATCH: %s", logic_iteration, error)
         if logic_iteration >= settings.max_logic_retries - 1:
-            # Burnt all logic retries — accept anyway (security+syntax+runtime OK)
             logger.info("[Reviewer] Logic retries exhausted — accepting code as-is")
             return SUCCESS, "", sandbox_result
         return RETRY_LOGIC, error, sandbox_result
