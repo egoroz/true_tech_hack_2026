@@ -187,5 +187,123 @@
     "expect_clarification": false,
     "mock_vars": {"wf": {"vars": {"a": 48, "b": 18}}},
     "expected_output": 6
+  },
+
+
+
+  {
+    "name": "HARD: Flat List to Tree (Hierarchy)",
+    "prompt": "Convert the flat array wf.vars.nodes into a nested tree structure. Root nodes have parent_id == null. Each node should have a 'children' array containing its child nodes. Return the array of root nodes.",
+    "context_data": {
+      "nodes": [
+        {"id": 1, "parent_id": null},
+        {"id": 2, "parent_id": 1},
+        {"id": 3, "parent_id": 1},
+        {"id": 4, "parent_id": 2}
+      ]
+    },
+    "expect_clarification": false,
+    "mock_vars": {
+      "wf": {
+        "vars": {
+          "nodes": [
+            {"id": 1, "parent_id": null},
+            {"id": 2, "parent_id": 1},
+            {"id": 3, "parent_id": 1},
+            {"id": 4, "parent_id": 2}
+          ]
+        }
+      }
+    },
+    "expected_output": [
+      {
+        "id": 1, "parent_id": null, "children": [
+          {"id": 2, "parent_id": 1, "children": [{"id": 4, "parent_id": 2, "children": []}]},
+          {"id": 3, "parent_id": 1, "children": []}
+        ]
+      }
+    ]
+  },
+  {
+    "name": "HARD: Run-Length Encoding (RLE)",
+    "prompt": "Implement Run-Length Encoding for the string wf.vars.text. Consecutive identical characters should be replaced by the character followed by its count. Example: 'AAABBC' -> 'A3B2C1'. Return the compressed string.",
+    "context_data": {"text": "WWWWWWWWWWWWBWWWWWWWWWWWWBBBWWWWWWWWWWWWWWWWWWWWWWWWB"},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"text": "WWWWWWWWWWWWBWWWWWWWWWWWWBBBWWWWWWWWWWWWWWWWWWWWWWWWB"}}},
+    "expected_output": "W12B1W12B3W24B1"
+  },
+  {
+    "name": "HARD: Balanced Brackets Validator",
+    "prompt": "Check if the string wf.vars.expression has balanced parentheses, brackets, and braces: (), [], {}. Use a stack data structure. Return true if balanced, false otherwise.",
+    "context_data": {"expression": "{[()()]}"},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"expression": "{[()()]}"}}},
+    "expected_output": true
+  },
+  {
+    "name": "HARD: Array Chunking",
+    "prompt": "Split the array wf.vars.data into an array of smaller arrays (chunks), each of maximum size wf.vars.chunk_size. Return the array of chunks.",
+    "context_data": {"data": [1, 2, 3, 4, 5, 6, 7], "chunk_size": 3},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"data": [1, 2, 3, 4, 5, 6, 7], "chunk_size": 3}}},
+    "expected_output": [[1, 2, 3], [4, 5, 6], [7]]
+  },
+  {
+    "name": "HARD: Deep Merge Tables",
+    "prompt": "Recursively deep merge wf.vars.obj1 into wf.vars.obj2. If a key exists in both and both are tables/objects, merge them recursively. Otherwise, the value from obj2 overwrites obj1. Return the merged result.",
+    "context_data": {
+      "obj1": {"a": 1, "b": {"c": 2, "d": 3}},
+      "obj2": {"b": {"d": 4, "e": 5}, "f": 6}
+    },
+    "expect_clarification": false,
+    "mock_vars": {
+      "wf": {
+        "vars": {
+          "obj1": {"a": 1, "b": {"c": 2, "d": 3}},
+          "obj2": {"b": {"d": 4, "e": 5}, "f": 6}
+        }
+      }
+    },
+    "expected_output": {"a": 1, "b": {"c": 2, "d": 4, "e": 5}, "f": 6}
+  },
+  {
+    "name": "HARD: Merge Overlapping Intervals",
+    "prompt": "Given an array of time intervals wf.vars.intervals (each is an array [start, end]), merge all overlapping intervals. Sort by start time first. Return the resulting array of merged intervals.",
+    "context_data": {"intervals": [[15, 18], [1, 3], [2, 6], [8, 10]]},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"intervals": [[15, 18], [1, 3], [2, 6], [8, 10]]}}},
+    "expected_output": [[1, 6], [8, 10], [15, 18]]
+  },
+  {
+    "name": "HARD: Moving Average",
+    "prompt": "Calculate a simple moving average of window size wf.vars.window for the array wf.vars.series. Return an array of averages. The result array length should be length(series) - window + 1.",
+    "context_data": {"series": [10, 20, 30, 40, 50], "window": 3},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"series": [10, 20, 30, 40, 50], "window": 3}}},
+    "expected_output": [20, 30, 40]
+  },
+  {
+    "name": "HARD: Invert Dictionary with Duplicates",
+    "prompt": "Invert the dictionary wf.vars.dict so that values become keys and keys become values. Since multiple keys can have the same value, the new values should be arrays of original keys sorted alphabetically.",
+    "context_data": {"dict": {"apple": "fruit", "banana": "fruit", "carrot": "veg"}},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"dict": {"apple": "fruit", "banana": "fruit", "carrot": "veg"}}}},
+    "expected_output": {"fruit": ["apple", "banana"], "veg": ["carrot"]}
+  },
+  {
+    "name": "HARD: Order State Machine",
+    "prompt": "Process an array of wf.vars.events. Starting state is 'NEW'. Valid transitions: 'pay' -> 'PAID', 'ship' -> 'SHIPPED' (only if 'PAID'), 'cancel' -> 'CANCELLED' (only if not 'SHIPPED'). Ignore unknown or invalid events. Return the final state as a string.",
+    "context_data": {"events": ["pay", "unknown", "ship", "cancel"]},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"events": ["pay", "unknown", "ship", "cancel"]}}},
+    "expected_output": "SHIPPED"
+  },
+  {
+    "name": "HARD: Find Missing Number (Math/XOR)",
+    "prompt": "You are given an array wf.vars.sequence containing all integers from 1 to N except one. Find and return the missing number using the mathematical sum formula (n*(n+1)/2) to keep it O(N) time and O(1) space. Do not sort the array.",
+    "context_data": {"sequence": [1, 2, 4, 5, 6]},
+    "expect_clarification": false,
+    "mock_vars": {"wf": {"vars": {"sequence": [1, 2, 4, 5, 6]}}},
+    "expected_output": 3
   }
 ]
